@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "recipe_box",
+	"version": "${version}",
+	"name": "Recipe Box",
+	"description": "A Recipe Box item that locks a Crafter to one recipe: each slot only accepts the item the recipe needs, the recipe shows as ghost items, and the Crafter only crafts that recipe.",
+	"authors": ["1atharvad"],
+	"license": "MIT",
+	"contact": {
+		"homepage": "https://github.com/adjay-mc/recipe-box",
+		"sources": "https://github.com/adjay-mc/recipe-box",
+		"issues": "https://github.com/adjay-mc/recipe-box/issues"
+	},
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.recipebox.RecipeBox"],
+		"client": ["dev.recipebox.client.RecipeBoxClient"]
+	},
+	"mixins": [
+		"recipe_box.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": ">=0.166.0"
+	}
+}

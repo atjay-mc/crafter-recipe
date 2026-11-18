@@ -1,0 +1,31 @@
+{
+  "name": "recipe-box",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Task runner for the Recipe Box Fabric mod (wraps Gradle and git release steps).",
+  "homepage": "https://github.com/adjay-mc/recipe-box#readme",
+  "bugs": {
+    "url": "https://github.com/adjay-mc/recipe-box/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adjay-mc/recipe-box.git"
+  },
+  "license": "MIT",
+  "author": "1atharvad",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "build": "./gradlew build",
+    "lint": "node scripts/lint.mjs && ./gradlew compileJava compileClientJava compileGametestJava compileDevJava -PlintStrict",
+    "lint:fast": "node scripts/lint.mjs",
+    "clean": "./gradlew clean",
+    "test": "./gradlew runGameTest",
+    "client": "node scripts/prepare-client.mjs && ./gradlew runClient",
+    "client:fresh": "node scripts/prepare-client.mjs --fresh && ./gradlew runClient",
+    "server": "./gradlew runServer",
+    "version": "grep '^version=' gradle.properties",
+    "release:dry": "node scripts/release.mjs --dry"
+  }
+}

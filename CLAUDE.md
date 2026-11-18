@@ -1,0 +1,74 @@
+# Recipe Box
+
+Fabric mod (`dev.recipebox`, GitHub `adjay-mc/recipe-box`) for Minecraft 26.3. Adds a **Recipe Box** item holding one 3x3 recipe; inserted into a Crafter, it locks each slot to the item the recipe needs, shows ghost items, and only crafts that recipe.
+
+**Status: scaffold only.** `RecipeBox` just logs on load. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
+
+## Where things are
+
+- `src/main/java/dev/recipebox/RecipeBox.java`: entrypoint. `src/client/java/dev/recipebox/client/RecipeBoxClient.java`: client entrypoint.
+- `src/main/resources/recipe_box.mixins.json`: mixin config (no mixins yet).
+- `src/gametest/java/dev/recipebox/test/RecipeBoxGameTests.java`: game tests.
+- `scripts/`, `.github/workflows/`, `package.json`, `CHANGELOG.md`: copied from the `slot_control` template. They behave the same way, except `scripts/release.mjs`: the first release waits for the first feat/fix/perf/revert commit, so the scaffold `chore:` commit releases nothing.
+- Reference code for Crafter mixins: `../slot_control/src/main/java/dev/slotcontrol/mixin/` (`CrafterLockMixin`, `CrafterReferenceMixin`). Read them before writing new ones, and don't edit slot_control from here.
+
+## Rules for changes
+
+- **Standalone mod.** Slot Control is an optional integration only (shared ghost visuals), never a hard dependency.
+- **Virtual reference items.** Nothing is placed in the crafter for the recipe. The crafter's container stays at 9 slots so hoppers and comparators behave as vanilla.
+- **Follow the build order in `docs/PLAN.md`.** Say which step a change belongs to. If a request skips a step or contradicts a decision, say so and ask.
+- **Minecraft version and branch:** read `gradle.properties` and the memory notes for the current target. Don't move it to another Minecraft version or branch unless asked.
+- **Tests:** add or update a game test for new logic. Client behaviour goes in a `docs/CLIENT_CHECKLIST.md` (create it when there is something to check, in the same format as slot_control's); never tick items. Tests are not run by Claude (see workspace rules).
+- **Docs:** the README is still a stub. Update it as features land, and add `docs/DEVELOPMENT.md` (copy slot_control's, edited) when the mod has real behaviour.
+
+## Style
+
+- Tabs for indentation. Javadoc `/** ... */` on classes and non-obvious methods, explaining why. Match the other mods.
+- No new compiler lint warnings (`-Xlint:all`, strict in `npm run lint` and CI).
+
+## Releases
+
+- CI plans releases from commit messages (conventional commits): `feat!:` major, `feat:` minor, `fix:`/`perf:`/`revert:` patch. `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:` and `build:` alone make no release.
+- Never edit `CHANGELOG.md`, the version in `gradle.properties`, or tags by hand. `release.yml` does it.
+- Commit messages carry no co-author line.
+
+See `../.claude/CLAUDE.md` for the workspace rules (no commands, no self-verifying, ask before commits).
+
+<!-- code-review-graph MCP tools -->
+## MCP Tools: code-review-graph
+
+**IMPORTANT: This project has a knowledge graph. ALWAYS use the
+code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
+the codebase.** The graph is faster, cheaper (fewer tokens), and gives
+you structural context (callers, dependents, test coverage) that file
+scanning cannot.
+
+### When to use graph tools FIRST
+
+- **Exploring code**: `semantic_search_nodes` or `query_graph` instead of Grep
+- **Understanding impact**: `get_impact_radius` instead of manually tracing imports
+- **Code review**: `detect_changes` + `get_review_context` instead of reading entire files
+- **Finding relationships**: `query_graph` with callers_of/callees_of/imports_of/tests_for
+- **Architecture questions**: `get_architecture_overview` + `list_communities`
+
+Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
+
+### Key Tools
+
+| Tool | Use when |
+|------|----------|
+| `detect_changes` | Reviewing code changes — gives risk-scored analysis |
+| `get_review_context` | Need source snippets for review — token-efficient |
+| `get_impact_radius` | Understanding blast radius of a change |
+| `get_affected_flows` | Finding which execution paths are impacted |
+| `query_graph` | Tracing callers, callees, imports, tests, dependencies |
+| `semantic_search_nodes` | Finding functions/classes by name or keyword |
+| `get_architecture_overview` | Understanding high-level codebase structure |
+| `refactor_tool` | Planning renames, finding dead code |
+
+### Workflow
+
+1. The graph auto-updates on file changes (via hooks).
+2. Use `detect_changes` for code review.
+3. Use `get_affected_flows` to understand impact.
+4. Use `query_graph` pattern="tests_for" to check coverage.

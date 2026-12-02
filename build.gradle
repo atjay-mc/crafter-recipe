@@ -33,7 +33,7 @@ loom {
 	}
 
 	mods {
-		"recipe_box" {
+		"crafter_recipe_book" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -56,7 +56,7 @@ if (devUtilDir.exists()) {
 fabricApi {
 	configureTests {
 		createSourceSet = true
-		modId = "recipe_box_test"
+		modId = "crafter_recipe_book_test"
 		enableGameTests = true
 		enableClientGameTests = false
 		eula = true

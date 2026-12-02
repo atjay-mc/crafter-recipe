@@ -1,15 +1,15 @@
 {
-  "name": "recipe-box",
+  "name": "crafter-recipe-book",
   "private": true,
   "version": "1.0.0",
-  "description": "Task runner for the Recipe Box Fabric mod (wraps Gradle and git release steps).",
-  "homepage": "https://github.com/adjay-mc/recipe-box#readme",
+  "description": "Task runner for the Crafter Recipe Book Fabric mod (wraps Gradle and git release steps).",
+  "homepage": "https://github.com/atjay-mc/crafter-recipe-book#readme",
   "bugs": {
-    "url": "https://github.com/adjay-mc/recipe-box/issues"
+    "url": "https://github.com/atjay-mc/crafter-recipe-book/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adjay-mc/recipe-box.git"
+    "url": "git+https://github.com/atjay-mc/crafter-recipe-book.git"
   },
   "license": "MIT",
   "author": "1atharvad",

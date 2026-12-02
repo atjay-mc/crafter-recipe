@@ -17,6 +17,7 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 		// MenuScreens.register is made accessible by crafter_recipe.classtweaker (Fabric's own tweaker is not transitive).
 		MenuScreens.register(CrafterRecipeBookMenus.BOOK, CrafterRecipeBookScreen::new);
 		CrafterRecipeBookConfig.load();
+		CrafterRecipeBookStyle.init();
 
 		// As a written book does: "By <player>", then "Original", "Copy of original" or "Copy of a copy", in grey. A blank book has neither line.
 		// (Item.appendHoverText is deprecated in 26.3, and the build fails on warnings; this is the event Fabric offers instead.)
@@ -33,12 +34,12 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 			// What the recipe makes, for example "Makes 4× Oak Planks" (books signed before the count was stored have none and show no line).
 			int count = CrafterRecipeBookData.readResultCount(data);
 			var result = CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
-			if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookConfig.makesColor));
+			if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookStyle.makesColor()));
 			// A paragraph about the result item, if a language file has one under "crafter_recipe.lore.<namespace>.<item>" (for example crafter_recipe.lore.minecraft.stick).
 			// Any resource pack or mod can add entries, so the lore is data, not code.
 			String loreKey = "crafter_recipe.lore." + CrafterRecipeBookData.readResult(data).replace(':', '.');
 			if (!result.isEmpty() && Language.getInstance().has(loreKey)) {
-				lines.add(Component.translatable(loreKey).withColor(CrafterRecipeBookConfig.loreColor).withStyle(ChatFormatting.ITALIC));
+				lines.add(Component.translatable(loreKey).withColor(CrafterRecipeBookStyle.loreColor()).withStyle(ChatFormatting.ITALIC));
 			}
 		});
 	}

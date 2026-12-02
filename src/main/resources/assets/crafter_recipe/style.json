@@ -1,0 +1,10 @@
+{
+	"heading_color": "#7A4A0A",
+	"heading_bold": true,
+	"heading_font": "minecraft:default",
+	"ornament": true,
+	"ornament_color": "#B07A1E",
+	"banned_color": "#AA0000",
+	"makes_color": "#FFAA00",
+	"lore_color": "#AA00AA"
+}

@@ -51,7 +51,7 @@ public abstract class BookViewScreenMixin {
 		ItemStack book = crafterRecipe$recipeBook();
 		if (book.isEmpty()) return;
 		int centre = backgroundLeft() + 93, top = backgroundTop();
-		RecipePage.drawFrames(g, Minecraft.getInstance().font, centre, top, Component.translatable("item.crafter_recipe.recipe_book"));
+		RecipePage.drawFrames(g, Minecraft.getInstance().font, centre, top, Component.translatable("crafter_recipe.heading"));
 		RecipePage.drawItems(g, centre, top, book);
 		if (CrafterRecipeBookData.isBanned(book.get(DataComponents.CUSTOM_DATA))) RecipePage.drawBanned(g, Minecraft.getInstance().font, centre, top);
 	}

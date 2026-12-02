@@ -4,6 +4,14 @@ A Fabric mod (Minecraft 26.3) that adds a **Crafter Recipe Book** item. Write a 
 
 Status: early development (the book works: write a recipe, sign it, copy it, put it on a lectern, wipe a signed one in a grindstone (permanent: the items are not returned); the Crafter behaviour is not built yet). See [docs/PLAN.md](docs/PLAN.md) for the design and build order.
 
+## Customizing
+
+The core behaviour is fixed, and everything else is data, so packs and other mods can build on top of it.
+
+- **Datapack (server):** `data/crafter_recipe/rules.json` (title length, copy limit, copying on or off) and the item tag `crafter_recipe:forbidden_results` (recipes that make these items cannot be signed).
+- **Resource pack (looks):** `assets/crafter_recipe/style.json` (heading colour, boldness and font, the ornament, and the colours of the tooltip lines), the lang files (all text, and a lore paragraph per result item with `crafter_recipe.lore.<namespace>.<item>`), and the item model `assets/crafter_recipe/items/recipe_book.json` (the icons).
+- **Per player:** an optional `config/crafter_recipe.json` with colour overrides (`headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`). The mod never creates it.
+
 ## Development
 
 ```

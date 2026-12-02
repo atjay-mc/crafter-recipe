@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -17,13 +19,23 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class RecipePage {
 	private static final Identifier CRAFTING_TABLE = Identifier.withDefaultNamespace("textures/gui/container/crafting_table.png");
-	private static final int TEXT_COLOR = 0xFF000000, ARROW_COLOR = 0xFF8B8B8B, BANNED_COLOR = 0xFFAA0000;
+	/** The heading, ornament and "Banned recipe" colours come from {@link CrafterRecipeBookStyle}; only the arrow's grey is fixed (it copies the crafting table's arrow). */
+	private static final int ARROW_COLOR = 0xFF8B8B8B;
 
 	private RecipePage() {}
 
 	/** The heading and the crafting table's own slot frames (copied from its texture: the 3x3 grid, and the larger result box) and the arrow, centred on {@code centreX}. */
 	public static void drawFrames(GuiGraphicsExtractor g, Font font, int centreX, int top, Component heading) {
-		g.text(font, heading, centreX - font.width(heading) / 2, top + 28, TEXT_COLOR, false);
+		// The look (colour, boldness, font, the ornament) comes from the style file, so a resource pack can change it.
+		Style headingStyle = Style.EMPTY.withBold(CrafterRecipeBookStyle.headingBold());
+		FontDescription headingFont = CrafterRecipeBookStyle.headingFont();
+		if (headingFont != null) headingStyle = headingStyle.withFont(headingFont);
+		Component styled = heading.copy().withStyle(headingStyle);
+		g.text(font, styled, centreX - font.width(styled) / 2, top + 28, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.headingColor(), false);
+		if (CrafterRecipeBookStyle.ornament()) {
+			drawOrnament(g, centreX, top + 22);
+			drawOrnament(g, centreX, top + 40);
+		}
 		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 27, top + 44, 29.0F, 16.0F, 54, 54, 256, 256);
 		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 13, top + 126, 119.0F, 30.0F, 26, 26, 256, 256);
 		arrowDown(g, centreX, top + 104);
@@ -40,10 +52,22 @@ public final class RecipePage {
 		g.item(CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data)), centreX - 8, top + 131);
 	}
 
+	/** A fine rule with a small diamond in the middle under the heading, made of fills (no texture): 65 wide, 5 tall, its middle row at {@code y}. */
+	private static void drawOrnament(GuiGraphicsExtractor g, int centreX, int y) {
+		int color = CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.ornamentColor();
+		g.fill(centreX - 34, y, centreX - 4, y + 1, color);
+		g.fill(centreX + 5, y, centreX + 35, y + 1, color);
+		g.fill(centreX, y - 2, centreX + 1, y - 1, color);
+		g.fill(centreX - 1, y - 1, centreX + 2, y, color);
+		g.fill(centreX - 2, y, centreX + 3, y + 1, color);
+		g.fill(centreX - 1, y + 1, centreX + 2, y + 2, color);
+		g.fill(centreX, y + 2, centreX + 1, y + 3, color);
+	}
+
 	/** "Banned recipe" in red under the result box, centred on {@code centreX}. */
 	public static void drawBanned(GuiGraphicsExtractor g, Font font, int centreX, int top) {
 		Component text = Component.translatable("crafter_recipe.banned");
-		g.text(font, text, centreX - font.width(text) / 2, top + 157, BANNED_COLOR, false);
+		g.text(font, text, centreX - font.width(text) / 2, top + 157, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.bannedColor(), false);
 	}
 
 	/** The crafting table's arrow turned to point down, 15 wide and 16 tall, with its top centre at (centreX, y). */

@@ -1,6 +1,7 @@
 {
 	"item.crafter_recipe.recipe_book": "Crafter Recipe Book",
 	"crafter_recipe.sign": "Sign",
+	"crafter_recipe.heading": "Recipe Book",
 	"crafter_recipe.default_name": "%s RB",
 	"crafter_recipe.by_author": "By %s",
 	"crafter_recipe.generation.0": "Recipe Book (Original)",

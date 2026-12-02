@@ -33,7 +33,7 @@ public class RecipeBookCloningRecipe extends CustomRecipe {
 	private static boolean isCopyable(ItemStack stack) {
 		if (!isBook(stack)) return false;
 		var data = stack.get(DataComponents.CUSTOM_DATA);
-		return !CrafterRecipeBookData.isBlank(data) && CrafterRecipeBookData.readGeneration(data) <= CrafterRecipeBookData.MAX_COPYABLE_GENERATION;
+		return !CrafterRecipeBookData.isBlank(data) && CrafterRecipeBookData.readGeneration(data) <= CrafterRecipeBookRules.maxCopyGeneration();
 	}
 
 	/** The slot of the copyable book, or -1 unless the grid holds exactly that book and one blank recipe book, and nothing else. */
@@ -51,7 +51,7 @@ public class RecipeBookCloningRecipe extends CustomRecipe {
 
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
-		return sourceSlot(input) != -1;
+		return CrafterRecipeBookRules.allowCopying() && sourceSlot(input) != -1;
 	}
 
 	@Override

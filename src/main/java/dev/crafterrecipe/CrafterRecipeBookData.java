@@ -28,8 +28,6 @@ public final class CrafterRecipeBookData {
 	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation";
 	/** A 3x3 recipe, row by row. */
 	public static final int SIZE = 9;
-	/** A book can be copied while its generation is at most this: the original (0) and a copy of it (1), as with written books. A copy of a copy (2) cannot. */
-	public static final int MAX_COPYABLE_GENERATION = 1;
 
 	/** A recipe that crafts an item in this tag shows no result in the book, so it cannot be signed. Empty by default; a datapack or modpack fills it (data/crafter_recipe/tags/item/forbidden_results.json). */
 	public static final TagKey<Item> FORBIDDEN_RESULTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(CrafterRecipeBook.MOD_ID, "forbidden_results"));

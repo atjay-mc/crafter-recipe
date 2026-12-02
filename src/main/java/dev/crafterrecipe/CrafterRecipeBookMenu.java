@@ -30,8 +30,6 @@ import net.minecraft.world.item.crafting.RecipeType;
  */
 public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	public static final int PREVIEW_SLOT = 0, GRID_START = 1, GRID_END = 10, INVENTORY_END = 46;
-	/** Longest title a player can sign with (the same limit as a written book). */
-	public static final int MAX_TITLE = 32;
 
 	private final Player player;
 	private final InteractionHand hand;
@@ -41,6 +39,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	private final ResultContainer preview = new ResultContainer();
 	/** 1 while the grid matches a banned recipe (synced to the client, which shows "Banned recipe"). */
 	private final DataSlot banned = DataSlot.standalone();
+	/** The longest title allowed (the server's rule, synced so the client's title box stops typing at the same length). */
+	private final DataSlot maxTitle = DataSlot.standalone();
 	/** True while the constructor fills the grid of a signed book. */
 	private boolean loading;
 
@@ -52,6 +52,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		var bookData = player.getItemInHand(hand).get(DataComponents.CUSTOM_DATA);
 		this.readOnly = !CrafterRecipeBookData.isBlank(bookData);
 		addDataSlot(banned);
+		addDataSlot(maxTitle);
+		maxTitle.set(CrafterRecipeBookRules.maxTitleLength());
 
 		// The book page is 192x192, drawn so its middle is x 96. The heading is at y 28; under it the recipe is laid out vertically and centred on the paper: the grid (frames 44 to 98), a 6 px gap, the arrow (104 to 120), a 6 px gap, the result box (frame 126 to 152).
 		addSlot(new PreviewSlot(preview, 0, 88, 131));
@@ -116,6 +118,11 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		preview.setItem(0, isBanned ? ItemStack.EMPTY : result);
 	}
 
+	/** The longest title the server allows. */
+	public int maxTitleLength() {
+		return maxTitle.get();
+	}
+
 	/** True if the grid matches a recipe that is banned, so the screen can say why there is no result. Synced to the client. */
 	public boolean isBanned() {
 		return banned.get() != 0;
@@ -151,7 +158,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		CrafterRecipeBookData.writeStacks(book, stacks, level.registryAccess());
 
 		String name = title.strip();
-		if (name.length() > MAX_TITLE) name = name.substring(0, MAX_TITLE);
+		int maxTitle = CrafterRecipeBookRules.maxTitleLength();
+		if (name.length() > maxTitle) name = name.substring(0, maxTitle);
 		book.set(DataComponents.ITEM_NAME, name.isEmpty() ? Component.translatable("crafter_recipe.default_name", result.getHoverName()) : Component.literal(name));
 		book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		// Who signed it and that it is the original: the book's tooltip shows "By <player>" and "Original", as a written book does.

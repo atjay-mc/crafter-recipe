@@ -59,7 +59,7 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 		// The title is typed like in the book: centred page text with a blinking cursor. The EditBox only handles the typing (cursor keys, delete, paste);
 		// it sits far off screen and the text is drawn centred in extractContents, because an EditBox can only draw left aligned.
 		titleBox = addRenderableWidget(new EditBox(font, -1000, -1000, 114, 12, Component.translatable("crafter_recipe.title")));
-		titleBox.setMaxLength(CrafterRecipeBookMenu.MAX_TITLE);
+		titleBox.setMaxLength(menu.maxTitleLength());
 		titleBox.setValue(typed);
 		showTitlePage(titlePage);
 	}
@@ -88,6 +88,8 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 	@Override
 	protected void containerTick() {
 		sign.active = menu.hasPreview();
+		// The server's title limit arrives a moment after the screen opens (a synced menu value), so keep the box in step with it.
+		titleBox.setMaxLength(menu.maxTitleLength());
 	}
 
 	@Override
@@ -154,7 +156,7 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 		} else {
 			// The heading, grid frames, arrow and result frame (shared with the lectern view), centred on x 96. The paper runs from y 8 to 171,
 			// so the page content (y 28 to 152) has equal space above and below.
-			RecipePage.drawFrames(g, font, leftPos + BOOK_SIZE / 2, topPos, title);
+			RecipePage.drawFrames(g, font, leftPos + BOOK_SIZE / 2, topPos, Component.translatable("crafter_recipe.heading"));
 			// The grid matches a recipe, but its result is banned: say why the result box is empty and Sign is greyed out.
 			if (menu.isBanned()) RecipePage.drawBanned(g, font, leftPos + BOOK_SIZE / 2, topPos);
 

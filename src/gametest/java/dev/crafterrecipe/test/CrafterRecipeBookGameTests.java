@@ -2,7 +2,9 @@ package dev.crafterrecipe.test;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookItems;
+import com.google.gson.JsonObject;
 import dev.crafterrecipe.CrafterRecipeBookMenu;
+import dev.crafterrecipe.CrafterRecipeBookRules;
 import dev.crafterrecipe.RecipeBookCloningRecipe;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -143,6 +145,36 @@ public class CrafterRecipeBookGameTests {
 		if (!"minecraft:stick".equals(CrafterRecipeBookData.readResult(data))) throw new IllegalStateException("result was not stored");
 		if (!menu.grid().isEmpty()) throw new IllegalStateException("signing should consume the grid items");
 		if (CrafterRecipeBookData.readResultCount(data) != 4) throw new IllegalStateException("two planks make 4 sticks, the book stored " + CrafterRecipeBookData.readResultCount(data));
+		helper.succeed();
+	}
+
+	/** rules.json: good values are used, bad values and missing keys give the defaults, and an empty object resets everything. */
+	@GameTest
+	public void rulesReadFromJson(GameTestHelper helper) {
+		try {
+			JsonObject json = new JsonObject();
+			json.addProperty("max_title_length", 10);
+			json.addProperty("max_copy_generation", 3);
+			json.addProperty("allow_copying", false);
+			CrafterRecipeBookRules.apply(json);
+			if (CrafterRecipeBookRules.maxTitleLength() != 10 || CrafterRecipeBookRules.maxCopyGeneration() != 3 || CrafterRecipeBookRules.allowCopying()) {
+				throw new IllegalStateException("good values should be used");
+			}
+			if (new RecipeBookCloningRecipe().matches(grid(signedBook(0), new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK)), helper.getLevel())) {
+				throw new IllegalStateException("copying should be off when allow_copying is false");
+			}
+
+			JsonObject bad = new JsonObject();
+			bad.addProperty("max_title_length", 0);
+			bad.addProperty("max_copy_generation", "many");
+			bad.addProperty("allow_copying", "yes");
+			CrafterRecipeBookRules.apply(bad);
+			if (CrafterRecipeBookRules.maxTitleLength() != 32 || CrafterRecipeBookRules.maxCopyGeneration() != 1 || !CrafterRecipeBookRules.allowCopying()) {
+				throw new IllegalStateException("bad values should give the defaults");
+			}
+		} finally {
+			CrafterRecipeBookRules.apply(new JsonObject());
+		}
 		helper.succeed();
 	}
 

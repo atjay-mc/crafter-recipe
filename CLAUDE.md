@@ -16,6 +16,7 @@ Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recip
 ## Rules for changes
 
 - **Standalone mod.** Slot Control is an optional integration only (shared ghost visuals), never a hard dependency.
+- **Data-driven, with the core in code (author's rule, 2026-12-02).** Every setting and look must be changeable without code, so other people (and the author later) can build on top of the mod: server rules and bans through datapacks (`data/crafter_recipe/rules.json`, the `forbidden_results` tag), looks through resource packs (`assets/crafter_recipe/style.json`, lang files, item models, fonts), and the player's `config/crafter_recipe.json` as an optional colour override. The core mechanics (signing, the crafter's exact-layout check, the 9-slot container) stay fixed in code. New features follow this: put numbers, colours, text and switches in data, not constants. Details in [docs/PLAN.md](docs/PLAN.md), "Data-driven".
 - **Virtual reference items.** Nothing is placed in the crafter for the recipe. The crafter's container stays at 9 slots so hoppers and comparators behave as vanilla.
 - **Follow the build order in `docs/PLAN.md`.** Say which step a change belongs to. If a request skips a step or contradicts a decision, say so and ask.
 - **Minecraft version and branch:** read `gradle.properties` and the memory notes for the current target. Don't move it to another Minecraft version or branch unless asked.

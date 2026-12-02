@@ -10,17 +10,24 @@ import java.util.Collections;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -135,6 +142,33 @@ public class CrafterRecipeBookGameTests {
 		if (!"minecraft:oak_planks".equals(cells[1]) || !"minecraft:oak_planks".equals(cells[4]) || !cells[0].isEmpty()) throw new IllegalStateException("cells were not stored");
 		if (!"minecraft:stick".equals(CrafterRecipeBookData.readResult(data))) throw new IllegalStateException("result was not stored");
 		if (!menu.grid().isEmpty()) throw new IllegalStateException("signing should consume the grid items");
+		if (CrafterRecipeBookData.readResultCount(data) != 4) throw new IllegalStateException("two planks make 4 sticks, the book stored " + CrafterRecipeBookData.readResultCount(data));
+		helper.succeed();
+	}
+
+	/** The forbidden-results tag ships empty, so every recipe can be signed by default. (Banning a result needs a datapack; the client checklist covers that.) */
+	@GameTest
+	public void forbiddenResultsTagIsEmptyByDefault(GameTestHelper helper) {
+		if (new ItemStack(Items.STICK).is(CrafterRecipeBookData.FORBIDDEN_RESULTS)) throw new IllegalStateException("the forbidden results tag should be empty by default");
+		Player player = survivalPlayer(helper);
+		if (!menuWithSticks(player).sign(player, "")) throw new IllegalStateException("a valid recipe should be signable when nothing is banned");
+		helper.succeed();
+	}
+
+	/** A signed book alone in a grindstone gives a blank book (no data, no name), and the grindstone slots accept the signed book but not a blank one. */
+	@GameTest
+	public void grindstoneWipesASignedBook(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		GrindstoneMenu menu = new GrindstoneMenu(0, player.getInventory());
+		ItemStack blank = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		if (menu.getSlot(GrindstoneMenu.INPUT_SLOT).mayPlace(blank)) throw new IllegalStateException("a blank book has nothing to wipe");
+		if (!menu.getSlot(GrindstoneMenu.INPUT_SLOT).mayPlace(signedBook(0)) || !menu.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).mayPlace(signedBook(0))) {
+			throw new IllegalStateException("both input slots should accept a signed book");
+		}
+		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(signedBook(0));
+		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
+		if (result.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) throw new IllegalStateException("the grindstone should give a recipe book, got " + result);
+		if (!CrafterRecipeBookData.isBlank(result.get(DataComponents.CUSTOM_DATA)) || result.get(DataComponents.CUSTOM_DATA) != null) throw new IllegalStateException("the result should be a fresh blank book");
 		helper.succeed();
 	}
 
@@ -176,6 +210,48 @@ public class CrafterRecipeBookGameTests {
 		}
 		lectern.setBook(ItemStack.EMPTY);
 		if (lectern.hasBook()) throw new IllegalStateException("an empty lectern should have no book");
+		helper.succeed();
+	}
+
+	/** An oak plank with a custom name and Sharpness 3: more than its id, so the book has to store it in full. */
+	private static ItemStack specialPlank(ServerLevel level) {
+		ItemStack plank = new ItemStack(Items.OAK_PLANKS);
+		plank.set(DataComponents.CUSTOM_NAME, Component.literal("Special Plank"));
+		Holder<Enchantment> sharpness = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+		plank.enchant(sharpness, 3);
+		return plank;
+	}
+
+	/** Items with a name and enchantments are stored in full when signing, shown that way in a signed book's grid, and plain items stay plain. */
+	@GameTest
+	public void signingStoresNamesAndEnchantments(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Player player = survivalPlayer(helper);
+		CrafterRecipeBookMenu menu = menuWithSticks(player);
+		menu.grid().setItem(1, specialPlank(level));
+		if (!menu.sign(player, "")) throw new IllegalStateException("signing should succeed with a named, enchanted item in the grid");
+
+		CustomData data = player.getItemInHand(InteractionHand.MAIN_HAND).get(DataComponents.CUSTOM_DATA);
+		ItemStack[] stacks = CrafterRecipeBookData.readStacks(data, level.registryAccess());
+		Component name = stacks[1].get(DataComponents.CUSTOM_NAME);
+		if (name == null || !"Special Plank".equals(name.getString())) throw new IllegalStateException("the custom name should be stored, got " + name);
+		Holder<Enchantment> sharpness = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+		if (stacks[1].getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(sharpness) != 3) throw new IllegalStateException("the enchantment should be stored");
+		if (stacks[4].getItem() != Items.OAK_PLANKS || !stacks[4].getComponentsPatch().isEmpty()) throw new IllegalStateException("a plain item should stay plain");
+		if (!stacks[0].isEmpty()) throw new IllegalStateException("an empty cell should stay empty");
+
+		// Opening the signed book shows the same items in its grid.
+		CrafterRecipeBookMenu view = new CrafterRecipeBookMenu(2, player.getInventory(), InteractionHand.MAIN_HAND.ordinal());
+		if (view.grid().getItem(1).get(DataComponents.CUSTOM_NAME) == null) throw new IllegalStateException("the signed book's grid should show the stored name");
+		helper.succeed();
+	}
+
+	/** A book signed with plain ids only (no stored stacks) still reads back as plain items. */
+	@GameTest
+	public void plainRecipesReadBackAsPlainItems(GameTestHelper helper) {
+		ItemStack[] stacks = CrafterRecipeBookData.readStacks(signedBook(0).get(DataComponents.CUSTOM_DATA), helper.getLevel().registryAccess());
+		if (stacks[1].getItem() != Items.OAK_PLANKS || stacks[4].getItem() != Items.OAK_PLANKS) throw new IllegalStateException("the planks should read back");
+		if (!stacks[0].isEmpty() || !stacks[8].isEmpty()) throw new IllegalStateException("empty cells should read back empty");
 		helper.succeed();
 	}
 

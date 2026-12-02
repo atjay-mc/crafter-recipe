@@ -1,11 +1,13 @@
 package dev.crafterrecipe.client.mixin;
 
+import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.client.RecipePage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.LecternScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -51,5 +53,6 @@ public abstract class BookViewScreenMixin {
 		int centre = backgroundLeft() + 93, top = backgroundTop();
 		RecipePage.drawFrames(g, Minecraft.getInstance().font, centre, top, Component.translatable("item.crafter_recipe.recipe_book"));
 		RecipePage.drawItems(g, centre, top, book);
+		if (CrafterRecipeBookData.isBanned(book.get(DataComponents.CUSTOM_DATA))) RecipePage.drawBanned(g, Minecraft.getInstance().font, centre, top);
 	}
 }

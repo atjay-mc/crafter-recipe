@@ -1,12 +1,23 @@
 {
 	"item.crafter_recipe.recipe_book": "Crafter Recipe Book",
 	"crafter_recipe.sign": "Sign",
-	"crafter_recipe.default_name": "%s Recipe Book",
+	"crafter_recipe.default_name": "%s RB",
 	"crafter_recipe.by_author": "By %s",
-	"crafter_recipe.generation.0": "Original",
-	"crafter_recipe.generation.1": "Copy of original",
-	"crafter_recipe.generation.2": "Copy of a copy",
+	"crafter_recipe.generation.0": "Recipe Book (Original)",
+	"crafter_recipe.generation.1": "Recipe Book (Copy)",
+	"crafter_recipe.generation.2": "Recipe Book (Copy of copy)",
+	"crafter_recipe.banned": "Banned recipe",
+	"crafter_recipe.makes": "Makes %s× %s",
+	"crafter_recipe.lore.minecraft.stick": "Humble, but half of every tool you will ever swing.",
+	"crafter_recipe.lore.minecraft.torch": "Keeps the dark, and the things in it, at arm's length.",
+	"crafter_recipe.lore.minecraft.crafting_table": "Every adventure starts with four planks and a plan.",
+	"crafter_recipe.lore.minecraft.oak_planks": "One log, four planks: the oldest trade in the game.",
+	"crafter_recipe.lore.minecraft.iron_nugget": "Nine of these make an ingot. Do not lose any.",
 	"crafter_recipe.title": "Enter Book Title:",
 	"crafter_recipe.sign_and_close": "Sign and Close",
-	"crafter_recipe.warning": "Note! When you sign the book, it will no longer be editable."
+	"crafter_recipe.warning": "Note! When you sign the book, it will no longer be editable.",
+	"advancements.crafter_recipe.signed.title": "Written in Stone",
+	"advancements.crafter_recipe.signed.description": "Sign a Crafter Recipe Book",
+	"advancements.crafter_recipe.copied.title": "Recipe Duplicator",
+	"advancements.crafter_recipe.copied.description": "Copy a signed Crafter Recipe Book"
 }

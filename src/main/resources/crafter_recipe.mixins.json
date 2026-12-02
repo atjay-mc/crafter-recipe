@@ -3,6 +3,8 @@
 	"package": "dev.crafterrecipe.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"GrindstoneInputSlotMixin",
+		"GrindstoneMenuMixin",
 		"LecternBlockEntityMixin"
 	],
 	"injectors": { "defaultRequire": 1 }

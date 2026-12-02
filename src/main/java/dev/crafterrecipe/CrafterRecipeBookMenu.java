@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -36,10 +37,10 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	private final InteractionHand hand;
 	/** True when the book is already signed: the grid is a view of the stored recipe. */
 	private final boolean readOnly;
-	/** Client only: true while the screen shows the title page, so the slots are hidden and cannot be clicked. */
-	public boolean signingPage;
 	private final TransientCraftingContainer grid = new TransientCraftingContainer(this, 3, 3);
 	private final ResultContainer preview = new ResultContainer();
+	/** 1 while the grid matches a banned recipe (synced to the client, which shows "Banned recipe"). */
+	private final DataSlot banned = DataSlot.standalone();
 	/** True while the constructor fills the grid of a signed book. */
 	private boolean loading;
 
@@ -50,6 +51,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		this.hand = InteractionHand.values()[handOrdinal];
 		var bookData = player.getItemInHand(hand).get(DataComponents.CUSTOM_DATA);
 		this.readOnly = !CrafterRecipeBookData.isBlank(bookData);
+		addDataSlot(banned);
 
 		// The book page is 192x192, drawn so its middle is x 96. The heading is at y 28; under it the recipe is laid out vertically and centred on the paper: the grid (frames 44 to 98), a 6 px gap, the arrow (104 to 120), a 6 px gap, the result box (frame 126 to 152).
 		addSlot(new PreviewSlot(preview, 0, 88, 131));
@@ -58,17 +60,18 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		}
 		// Below the book come its button row (y 194 to 214), then the inventory in a chest-style panel (176 wide, from y 220): main rows first, then the hotbar (the vanilla order).
 		for (int row = 0; row < 3; row++) {
-			for (int col = 0; col < 9; col++) addSlot(new BookSlot(inventory, 9 + col + row * 9, 16 + col * 18, 238 + row * 18));
+			for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, 9 + col + row * 9, 16 + col * 18, 238 + row * 18));
 		}
-		for (int col = 0; col < 9; col++) addSlot(new BookSlot(inventory, col, 16 + col * 18, 296));
+		for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 16 + col * 18, 296));
 
 		if (readOnly) {
 			// getItems() is an immutable view, so fill through setItem; "loading" keeps slotsChanged from broadcasting before the menu has a synchronizer.
+			// The cells show the items as they were signed, with their names and enchantments.
 			loading = true;
-			String[] cells = CrafterRecipeBookData.readCells(bookData);
-			for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) grid.setItem(i, CrafterRecipeBookData.stackOf(cells[i]));
+			ItemStack[] stacks = CrafterRecipeBookData.readStacks(bookData, player.level().registryAccess());
+			for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) grid.setItem(i, stacks[i]);
 			loading = false;
-			if (player.level() instanceof ServerLevel level) preview.setItem(0, craftResult(level, grid.asCraftInput()));
+			if (player.level() instanceof ServerLevel level) refreshPreview(level);
 		}
 	}
 
@@ -90,16 +93,38 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		return !preview.getItem(0).isEmpty();
 	}
 
-	/** What the grid crafts right now, or empty. Server only: recipes are not known to the client. */
+	/**
+	 * What the grid crafts right now, or empty: no recipe matches, or it makes an item in the {@code forbidden_results} tag (a banned recipe shows no result, so it cannot be signed).
+	 * Server only: recipes are not known to the client.
+	 */
 	public static ItemStack craftResult(ServerLevel level, CraftingInput input) {
+		ItemStack result = matchingResult(level, input);
+		return result.is(CrafterRecipeBookData.FORBIDDEN_RESULTS) ? ItemStack.EMPTY : result;
+	}
+
+	/** What the grid crafts according to the recipes, banned or not. */
+	private static ItemStack matchingResult(ServerLevel level, CraftingInput input) {
 		Optional<RecipeHolder<CraftingRecipe>> recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
 		return recipe.map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
+	/** Show what the grid crafts in the preview slot, and set the banned flag when it matches a recipe whose result is banned (the preview stays empty then). */
+	private void refreshPreview(ServerLevel level) {
+		ItemStack result = matchingResult(level, grid.asCraftInput());
+		boolean isBanned = result.is(CrafterRecipeBookData.FORBIDDEN_RESULTS);
+		banned.set(isBanned ? 1 : 0);
+		preview.setItem(0, isBanned ? ItemStack.EMPTY : result);
+	}
+
+	/** True if the grid matches a recipe that is banned, so the screen can say why there is no result. Synced to the client. */
+	public boolean isBanned() {
+		return banned.get() != 0;
 	}
 
 	@Override
 	public void slotsChanged(Container changed) {
 		if (!loading && changed == grid && player.level() instanceof ServerLevel level) {
-			preview.setItem(0, craftResult(level, grid.asCraftInput()));
+			refreshPreview(level);
 			broadcastChanges();
 		}
 	}
@@ -115,13 +140,15 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		if (book.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK || !CrafterRecipeBookData.isBlank(book.get(DataComponents.CUSTOM_DATA))) return false;
 		ItemStack result = craftResult(level, grid.asCraftInput());
 		if (result.isEmpty()) return false;
-
 		String[] cells = new String[CrafterRecipeBookData.SIZE];
+		ItemStack[] stacks = new ItemStack[CrafterRecipeBookData.SIZE];
 		for (int i = 0; i < cells.length; i++) {
-			ItemStack stack = grid.getItem(i);
-			cells[i] = stack.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+			stacks[i] = grid.getItem(i).copy();
+			cells[i] = stacks[i].isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stacks[i].getItem()).toString();
 		}
 		CrafterRecipeBookData.write(book, cells, BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
+		// Items with a name, enchantments or other data are stored in full, so the recipe asks for exactly those items.
+		CrafterRecipeBookData.writeStacks(book, stacks, level.registryAccess());
 
 		String name = title.strip();
 		if (name.length() > MAX_TITLE) name = name.substring(0, MAX_TITLE);
@@ -129,8 +156,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		// Who signed it and that it is the original: the book's tooltip shows "By <player>" and "Original", as a written book does.
 		CrafterRecipeBookData.writeSignature(book, who.getPlainTextName(), 0);
-		grid.clearContent();
-		return true;
+		CrafterRecipeBookData.writeResultCount(book, result.getCount());
+		grid.clearContent();		return true;
 	}
 
 	@Override
@@ -162,20 +189,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		return before;
 	}
 
-	/** A slot of this menu. It is switched off (hidden, not clickable) while the screen shows the title page. */
-	private class BookSlot extends Slot {
-		BookSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y);
-		}
-
-		@Override
-		public boolean isActive() {
-			return !signingPage;
-		}
-	}
-
 	/** A grid cell holds at most one item (the recipe stores one item per cell), and none can be moved in a signed book. */
-	private class CellSlot extends BookSlot {
+	private class CellSlot extends Slot {
 		CellSlot(Container container, int index, int x, int y) {
 			super(container, index, x, y);
 		}
@@ -202,7 +217,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	}
 
 	/** Shows the crafted item; nothing can be put in or taken out. */
-	private class PreviewSlot extends BookSlot {
+	private static class PreviewSlot extends Slot {
 		PreviewSlot(Container container, int index, int x, int y) {
 			super(container, index, x, y);
 		}

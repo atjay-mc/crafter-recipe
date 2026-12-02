@@ -1,0 +1,27 @@
+{
+	"parent": "crafter_recipe:signed",
+	"display": {
+		"icon": { "id": "crafter_recipe:recipe_book" },
+		"title": { "translate": "advancements.crafter_recipe.copied.title" },
+		"description": { "translate": "advancements.crafter_recipe.copied.description" },
+		"frame": "task",
+		"show_toast": true,
+		"announce_to_chat": true
+	},
+	"criteria": {
+		"copied": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "crafter_recipe:recipe_book",
+						"predicates": {
+							"minecraft:custom_data": "{crafter_recipe:{generation:1}}"
+						}
+					}
+				]
+			}
+		}
+	},
+	"requirements": [["copied"]]
+}

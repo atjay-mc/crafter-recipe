@@ -2,7 +2,7 @@
 
 Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recipe:recipe_book`, GitHub `atjay-mc/crafter-recipe`; the local folder is still `recipe_box` until the author renames it) for Minecraft 26.3. Adds a **Crafter Recipe Book** item holding one signed 3x3 recipe; put in a Crafter, it locks each slot to the item the recipe needs there, shows ghost items, and the Crafter only crafts that recipe.
 
-**Status: early.** The item, its recipe and the data helper exist; the book screen and the Crafter behaviour do not. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
+**Status: early.** The book is done (steps 1 to 3: item, recipe, book screen with signing, copying, lectern and bookshelf support). The Crafter behaviour (steps 4 to 7) is not built yet. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
 
 ## Where things are
 

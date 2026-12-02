@@ -1,6 +1,7 @@
 package dev.crafterrecipe.client;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class RecipePage {
 	private static final Identifier CRAFTING_TABLE = Identifier.withDefaultNamespace("textures/gui/container/crafting_table.png");
-	private static final int TEXT_COLOR = 0xFF000000, ARROW_COLOR = 0xFF8B8B8B;
+	private static final int TEXT_COLOR = 0xFF000000, ARROW_COLOR = 0xFF8B8B8B, BANNED_COLOR = 0xFFAA0000;
 
 	private RecipePage() {}
 
@@ -31,11 +32,18 @@ public final class RecipePage {
 	/** The stored recipe of {@code book} as plain items in the frames (for the lectern, where there are no slots). A blank book shows empty frames. */
 	public static void drawItems(GuiGraphicsExtractor g, int centreX, int top, ItemStack book) {
 		var data = book.get(DataComponents.CUSTOM_DATA);
-		String[] cells = CrafterRecipeBookData.readCells(data);
+		// The cells show the items as they were signed (names and enchantments included, which gives the glint).
+		ItemStack[] stacks = CrafterRecipeBookData.readStacks(data, Minecraft.getInstance().level.registryAccess());
 		for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) {
-			g.item(CrafterRecipeBookData.stackOf(cells[i]), centreX - 26 + i % 3 * 18, top + 45 + i / 3 * 18);
+			g.item(stacks[i], centreX - 26 + i % 3 * 18, top + 45 + i / 3 * 18);
 		}
 		g.item(CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data)), centreX - 8, top + 131);
+	}
+
+	/** "Banned recipe" in red under the result box, centred on {@code centreX}. */
+	public static void drawBanned(GuiGraphicsExtractor g, Font font, int centreX, int top) {
+		Component text = Component.translatable("crafter_recipe.banned");
+		g.text(font, text, centreX - font.width(text) / 2, top + 157, BANNED_COLOR, false);
 	}
 
 	/** The crafting table's arrow turned to point down, 15 wide and 16 tall, with its top centre at (centreX, y). */

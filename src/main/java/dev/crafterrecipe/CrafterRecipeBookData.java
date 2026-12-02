@@ -1,10 +1,16 @@
 package dev.crafterrecipe;
 
 import java.util.Optional;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -14,15 +20,19 @@ import org.jspecify.annotations.Nullable;
  * The book's recipe lives inside the vanilla minecraft:custom_data component under "crafter_recipe".
  * No custom data component type is registered, so removing the mod never makes vanilla drop or corrupt the item.
  * Each cell holds exactly one item id ("" = empty cell) at its position in the 3x3 layout; the result id is kept for the tooltip and preview.
+ * A cell whose item carries more than its id (a custom name, enchantments, data from other mods) is also stored in full under "stacks", so the recipe can ask for exactly that item.
  * Every read copies the custom_data tag once, so call {@link #readCells} once per frame or tick, not once per cell.
  */
 public final class CrafterRecipeBookData {
 	private static final String KEY = "crafter_recipe";
-	private static final String CELLS = "cells", RESULT = "result", AUTHOR = "author", GENERATION = "generation";
+	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation";
 	/** A 3x3 recipe, row by row. */
 	public static final int SIZE = 9;
 	/** A book can be copied while its generation is at most this: the original (0) and a copy of it (1), as with written books. A copy of a copy (2) cannot. */
 	public static final int MAX_COPYABLE_GENERATION = 1;
+
+	/** A recipe that crafts an item in this tag shows no result in the book, so it cannot be signed. Empty by default; a datapack or modpack fills it (data/crafter_recipe/tags/item/forbidden_results.json). */
+	public static final TagKey<Item> FORBIDDEN_RESULTS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(CrafterRecipeBook.MOD_ID, "forbidden_results"));
 
 	private CrafterRecipeBookData() {}
 
@@ -36,6 +46,11 @@ public final class CrafterRecipeBookData {
 		CompoundTag c = book.getCompoundOrEmpty(CELLS);
 		for (int i = 0; i < SIZE; i++) cells[i] = c.getStringOr(Integer.toString(i), "");
 		return cells;
+	}
+
+	/** True for a Crafter Recipe Book that holds a recipe (a signed one). */
+	public static boolean isSigned(ItemStack stack) {
+		return stack.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK && !isBlank(stack.get(DataComponents.CUSTOM_DATA));
 	}
 
 	/** The item for an id stored in a cell or as the result, or an empty stack for "" or an unknown id (an item from a removed mod). */
@@ -61,6 +76,15 @@ public final class CrafterRecipeBookData {
 	/** The result item id, or "" if the book holds no recipe. */
 	public static String readResult(@Nullable CustomData data) {
 		return bookTag(data).getStringOr(RESULT, "");
+	}
+
+	/**
+	 * True if the book's result item is in the {@code forbidden_results} tag: the recipe is banned. Item tags are synced to clients, so this works on both sides.
+	 * A book keeps its recipe when its result gets banned later; this is how the tooltip, the pages and the Crafter tell.
+	 */
+	public static boolean isBanned(@Nullable CustomData data) {
+		ItemStack result = stackOf(readResult(data));
+		return !result.isEmpty() && result.is(FORBIDDEN_RESULTS);
 	}
 
 	/** True if the custom_data holds no recipe (no result and no cell set). */
@@ -94,6 +118,62 @@ public final class CrafterRecipeBookData {
 			root.put(KEY, t);
 		}
 		return root.isEmpty() ? null : CustomData.of(root);
+	}
+
+	/**
+	 * Store the full item (name, enchantments, any other data, also from other mods) of each cell that has more than its plain id, under "stacks" next to the plain ids.
+	 * The book must already hold its recipe ({@link #write}), which clears the old stacks. Plain items add nothing here: their id in the cells is enough.
+	 * @param grid the nine cell items, in cell order (empty stacks for empty cells)
+	 * @param registries needed to encode components that refer to registries, such as enchantments
+	 */
+	public static void writeStacks(ItemStack book, ItemStack[] grid, HolderLookup.Provider registries) {
+		if (grid.length != SIZE) throw new IllegalArgumentException("a recipe has " + SIZE + " cells, got " + grid.length);
+		RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+		CompoundTag stacks = new CompoundTag();
+		for (int i = 0; i < SIZE; i++) {
+			ItemStack stack = grid[i];
+			if (stack.isEmpty() || stack.getComponentsPatch().isEmpty()) continue;
+			String cell = Integer.toString(i);
+			ItemStack.CODEC.encodeStart(ops, stack.copyWithCount(1)).result().ifPresent(tag -> stacks.put(cell, tag));
+		}
+		if (stacks.isEmpty()) return;
+		CompoundTag root = book.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+		CompoundTag t = root.getCompoundOrEmpty(KEY);
+		t.put(STACKS, stacks);
+		root.put(KEY, t);
+		book.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+	}
+
+	/**
+	 * The item of each cell as it was when signed: the full stored item (with its name, enchantments and other data) where there is one, else the plain item from its id.
+	 * Empty stacks for empty cells and for items that no longer exist. Always {@link #SIZE} long.
+	 */
+	public static ItemStack[] readStacks(@Nullable CustomData data, HolderLookup.Provider registries) {
+		CompoundTag book = bookTag(data);
+		String[] cells = cellsOf(book);
+		CompoundTag stacks = book.getCompoundOrEmpty(STACKS);
+		RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+		ItemStack[] result = new ItemStack[SIZE];
+		for (int i = 0; i < SIZE; i++) {
+			Tag stored = stacks.get(Integer.toString(i));
+			ItemStack plain = stackOf(cells[i]);
+			result[i] = stored == null ? plain : ItemStack.CODEC.parse(ops, stored).result().orElse(plain);
+		}
+		return result;
+	}
+
+	/** How many items the recipe makes (4 for planks), 0 if the book does not say (a blank book). Used for the tooltip. */
+	public static int readResultCount(@Nullable CustomData data) {
+		return bookTag(data).getIntOr(COUNT, 0);
+	}
+
+	/** Write how many items the recipe makes into the book's entry, which must already hold a recipe. */
+	public static void writeResultCount(ItemStack stack, int count) {
+		CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+		CompoundTag t = root.getCompoundOrEmpty(KEY);
+		t.putInt(COUNT, count);
+		root.put(KEY, t);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
 	}
 
 	/** The name of the player who signed the book, or "" for a blank book. */

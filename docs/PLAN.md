@@ -32,12 +32,13 @@ A new item, the **Crafter Recipe Book**, stores one signed 3×3 crafting recipe.
 |---|---|
 | Separate mod? | Yes. Standalone; Slot Control is an optional integration only (matching ghost visuals). |
 | Name | **Crafter Recipe Book** (mod id `crafter_recipe`). One item, no colours. |
-| Item | A real registered item, stack size 1, signed or not. It is an ordinary item used like a book, not a block: it cannot be placed. It can be stored wherever a normal book can (chests, shulker boxes, hoppers, barrels; chiseled bookshelves need the item in the `minecraft:bookshelf_books` tag). |
+| Item | A real registered item, stack size 1, signed or not. It is an ordinary item used like a book, not a block: it cannot be placed. It can be stored wherever a normal book can (chests, shulker boxes, hoppers, barrels; chiseled bookshelves need the item in the `minecraft:bookshelf_books` tag, lecterns in `minecraft:lectern_books`; both tags are added in `data/minecraft/tags/item/`. A lectern opens the book view-only, blank or signed, with the vanilla [Done] and [Take Book] buttons: the recipe page is drawn by `BookViewScreenMixin`, and `BookAccessMixin` gives the lectern one empty page to read; `LecternBlockEntityMixin` makes `hasBook()` true for our book, because the lectern menu closes itself when that is false). |
 | Recipe | Shapeless: book and quill + crafting table + amethyst shard. |
 | Data storage | **No custom data component is registered.** The recipe lives in vanilla `minecraft:custom_data` under a `crafter_recipe` key, with a helper like slot_control's `PinItemData` (`../slot_control/src/main/java/dev/slotcontrol/PinItemData.java`). Reason: removing the mod must never corrupt saves. |
 | Mod removed | The book and the recipe stored in it are lost (unknown item ids are dropped; accepted). Crafters stay normal: vanilla ignores the unknown book slot data, real items stay, hoppers and comparators are unaffected. Not yet checked on 26.3. |
 | Cells | Max one item per cell, 3×3 layout, each item stored with its position (cell index 0 to 8). Exact items, no tags. |
-| Redstone | **None.** The author never wanted redstone features: no comparator signal, no redstone behaviour on the book. The Crafter's normal redstone pulse is vanilla. |
+| Signature and copies | A signed book records who signed it and its generation in its `custom_data` (`author`, `generation`). Its tooltip (added on the client with Fabric's `ItemTooltipCallback`, because `Item.appendHoverText` is deprecated in 26.3) shows "By <player>" and "Original" / "Copy of original" / "Copy of a copy" in grey. It is copied like a written book, in a crafting table with no extra block (`RecipeBookCloningRecipe`): a signed book plus one **blank Crafter Recipe Book** gives one copy (one at a time: the book does not stack). The original stays, the blank book is used up, a book of generation 0 or 1 can be copied, a copy of a copy cannot. |
+| Redstone | **Almost none.** The Crafter's normal redstone pulse is vanilla, and the book has no redstone behaviour of its own. One exception (decided 2026-12-01): **a book on a lectern gives a comparator signal equal to the number of filled recipe cells** (1 to 9 for a signed book, 0 for a blank one), instead of vanilla's page-progress reading, which means nothing for a one-page recipe. A lectern with no book is 0. A chiseled bookshelf behaves as with any book (its comparator reads the last slot used). |
 | Crafting bench | Out of scope for v1 (a crafting table has no inventory). Possible v2: auto-fill the grid from the player's inventory. |
 
 ## Behaviour spec
@@ -47,7 +48,7 @@ A new item, the **Crafter Recipe Book**, stores one signed 3×3 crafting recipe.
 - **Real slots, one item per slot.** Items move from the player's inventory into the grid. Closing without signing returns them (copy the vanilla crafting table's close handling, which also covers disconnects and death).
 - **Signing consumes the items.** Saving is signing: the items are stored in the book (one per used cell) and removed from the player. Signing needs a layout that matches a real recipe (the result slot shows it first).
 - **A signed book is not editable**, like a signed written book. Using a signed book opens a read-only view of its recipe.
-- The name is set when signing, like a normal book's title, and defaults to the result item's name. The anvil still works later.
+- The name is set when signing, like a normal book's title, and defaults to "&lt;result item&gt; Recipe Book" (for example "Stick Recipe Book"). The anvil still works later.
 
 ### In the Crafter (signed book inserted)
 The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout matches the book exactly and gives the book's result).** Without a book the Crafter is plain vanilla. Signals are not touched: every active pulse is checked the same way, and repeated crafts of the same recipe from stacks are fine.
@@ -87,7 +88,7 @@ The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout 
 
 1. **Leftover items on insert:** refuse only, or also support sneak-dump?
 2. **Insert method:** players only for v1 (current plan), or hoppers/dispensers later?
-3. **Creative mode:** does signing consume items in creative? Not asked yet; my suggestion is that it does not.
+3. ~~Creative mode~~ Settled 2026-12-01: signing consumes the items in every game mode, creative included.
 4. ~~Registry id~~ Settled 2026-12-01: `crafter_recipe:recipe_book`.
 
 ## Notes

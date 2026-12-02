@@ -7,7 +7,8 @@ Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recip
 ## Where things are
 
 - `src/main/java/dev/crafterrecipe/CrafterRecipeBook.java`: entrypoint (`CrafterRecipeBookItems` registers the item, `CrafterRecipeBookData` stores the recipe in `custom_data`). `src/client/java/dev/crafterrecipe/client/CrafterRecipeBookClient.java`: client entrypoint.
-- `src/main/resources/crafter_recipe.mixins.json`: mixin config (no mixins yet).
+- `RecipeBookCloningRecipe` (registered by `CrafterRecipeBookRecipes`, type `crafter_recipe:recipe_book_cloning` in `data/crafter_recipe/recipe/`): copying a signed book with one blank recipe book.
+- `src/main/resources/crafter_recipe.mixins.json`: common mixin config in `dev.crafterrecipe.mixin` (`LecternBlockEntityMixin`: a lectern counts the book as a book, or its menu closes at once). `src/client/resources/crafter_recipe.client.mixins.json`: client mixins in `dev.crafterrecipe.client.mixin` (`BookAccessMixin`, `BookViewScreenMixin`: they make a lectern show the book's recipe page).
 - `src/gametest/java/dev/crafterrecipe/test/CrafterRecipeBookGameTests.java`: game tests.
 - `scripts/`, `.github/workflows/`, `package.json`, `CHANGELOG.md`: copied from the `slot_control` template. They behave the same way, except `scripts/release.mjs`: the first release waits for the first feat/fix/perf/revert commit, so the scaffold `chore:` commit releases nothing.
 - Reference code for Crafter mixins: `../slot_control/src/main/java/dev/slotcontrol/mixin/` (`CrafterLockMixin`, `CrafterReferenceMixin`). Read them before writing new ones, and don't edit slot_control from here.

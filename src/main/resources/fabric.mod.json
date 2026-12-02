@@ -1,23 +1,23 @@
 {
 	"schemaVersion": 1,
-	"id": "crafter_recipe_book",
+	"id": "crafter_recipe",
 	"version": "${version}",
 	"name": "Crafter Recipe Book",
 	"description": "A Crafter Recipe Book item that locks a Crafter to one recipe: each slot only accepts the item the recipe needs, the recipe shows as ghost items, and the Crafter only crafts that recipe.",
 	"authors": ["1atharvad"],
 	"license": "MIT",
 	"contact": {
-		"homepage": "https://github.com/atjay-mc/crafter-recipe-book",
-		"sources": "https://github.com/atjay-mc/crafter-recipe-book",
-		"issues": "https://github.com/atjay-mc/crafter-recipe-book/issues"
+		"homepage": "https://github.com/atjay-mc/crafter-recipe",
+		"sources": "https://github.com/atjay-mc/crafter-recipe",
+		"issues": "https://github.com/atjay-mc/crafter-recipe/issues"
 	},
 	"environment": "*",
 	"entrypoints": {
-		"main": ["dev.crafterrecipebook.CrafterRecipeBook"],
-		"client": ["dev.crafterrecipebook.client.CrafterRecipeBookClient"]
+		"main": ["dev.crafterrecipe.CrafterRecipeBook"],
+		"client": ["dev.crafterrecipe.client.CrafterRecipeBookClient"]
 	},
 	"mixins": [
-		"crafter_recipe_book.mixins.json"
+		"crafter_recipe.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.19.5",

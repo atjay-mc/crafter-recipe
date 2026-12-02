@@ -1,4 +1,4 @@
-package dev.crafterrecipebook;
+package dev.crafterrecipe;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
  * The item registers when this class loads (the static field); {@link #init()} forces that and adds the creative tab entry.
  */
 public final class CrafterRecipeBookItems {
-	public static final Item CRAFTER_RECIPE_BOOK = register("crafter_recipe_book");
+	public static final Item CRAFTER_RECIPE_BOOK = register("recipe_book");
 
 	private CrafterRecipeBookItems() {}
 

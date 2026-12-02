@@ -7,7 +7,7 @@ This list covers the item, its recipe and its advancement. Add sections as later
 ## Item
 - [x] Creative inventory > Tools & Utilities: one Crafter Recipe Book sits right after the book and quill. No error in the log about the creative tab.
 - [x] The name reads "Crafter Recipe Book" (no raw `item.recipe_box...` key).
-- [x] `/give @s crafter_recipe_book:crafter_recipe_book 64` gives one item, not a stack (stack size 1).
+- [x] `/give @s crafter_recipe:recipe_book 64` gives one item, not a stack (stack size 1).
 - [x] It renders as the vanilla recipe book (the green knowledge book) in the inventory, the hand and as a dropped item. No missing-texture cube and no model error in the log.
 
 ## Crafting
@@ -17,7 +17,7 @@ This list covers the item, its recipe and its advancement. Add sections as later
 ## Recipe book (survival, fresh world)
 - [x] Before picking up a book and quill, the recipe is not in the recipe book.
 - [x] After picking up a book and quill (`/give` counts), the recipe appears in the crafting table's recipe book, and clicking it fills the grid when you have all three items.
-- [x] No data-loading error or warning mentioning `crafter_recipe_book` in the log at startup or when the advancement triggers.
+- [x] No data-loading error or warning mentioning `crafter_recipe` in the log at startup or when the advancement triggers.
 
 ## Removal
 - [x] Put the book in a chest, quit, remove the mod, load the world: it loads like vanilla, with a log warning about the unknown item only. The book is gone, and the chest and everything else in it are untouched.

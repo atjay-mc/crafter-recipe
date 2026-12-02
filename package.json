@@ -1,15 +1,15 @@
 {
-  "name": "crafter-recipe-book",
+  "name": "crafter-recipe",
   "private": true,
   "version": "1.0.0",
   "description": "Task runner for the Crafter Recipe Book Fabric mod (wraps Gradle and git release steps).",
-  "homepage": "https://github.com/atjay-mc/crafter-recipe-book#readme",
+  "homepage": "https://github.com/atjay-mc/crafter-recipe#readme",
   "bugs": {
-    "url": "https://github.com/atjay-mc/crafter-recipe-book/issues"
+    "url": "https://github.com/atjay-mc/crafter-recipe/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/atjay-mc/crafter-recipe-book.git"
+    "url": "git+https://github.com/atjay-mc/crafter-recipe.git"
   },
   "license": "MIT",
   "author": "1atharvad",

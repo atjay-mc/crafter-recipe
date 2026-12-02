@@ -10,4 +10,4 @@ pluginManagement {
 }
 
 // Should match your modid
-rootProject.name = 'crafter_recipe_book'
+rootProject.name = 'crafter_recipe'

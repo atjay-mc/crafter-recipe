@@ -4,17 +4,17 @@ Target: Minecraft **26.3** first, port later. All development happens on branch 
 
 ## Project status
 
-- Repo: `atjay-mc/crafter-recipe-book` (GitHub), MIT license, author 1atharvad. Local folder: `minecraft_mods/recipe_box` (the author renames it at the end of a session; the root `package.json` wires the folder in, so update it then). Mod id `crafter_recipe_book`, package `dev.crafterrecipebook`.
+- Repo: `atjay-mc/crafter-recipe` (GitHub), MIT license, author 1atharvad. Local folder: `minecraft_mods/recipe_box` (the author renames it at the end of a session; the root `package.json` wires the folder in, so update it then). Mod id `crafter_recipe`, item id `crafter_recipe:recipe_book`, package `dev.crafterrecipe` (renamed from `crafter_recipe_book` on 2026-12-01; class names keep `CrafterRecipeBook`).
 - Sibling mods in this workspace: `slot_control`, `bundle_references`. `slot_control` was the template (Gradle wrapper, `scripts/`, `docs/`, `CHANGELOG.md`).
 - **Done: step 1** (skeleton for 26.3, wired into the root `package.json`).
-- **Step 2 written** (item `crafter_recipe_book:crafter_recipe_book` in `CrafterRecipeBookItems`, the `custom_data` helper `CrafterRecipeBookData`, shapeless recipe, advancement, lang, item model, 5 game tests). Lint and the game tests passed for the first version; **nothing has been rebuilt since the rewrite to one item and the rename to Crafter Recipe Book (2026-11-19)**, and nothing is committed yet. The first commit will hold only the book code.
+- **Done: step 2** (item `crafter_recipe:recipe_book` in `CrafterRecipeBookItems`, the `custom_data` helper `CrafterRecipeBookData`, shapeless recipe, advancement, lang, item model, 5 game tests). Lint, game tests and the client checklist (item, crafting, recipe book, mod removal) passed after the rename (2026-12-01). Committed on `mc-26.3`; not pushed yet (the git remote still needs to point at `atjay-mc/crafter-recipe`). The id rename to `crafter_recipe` / `crafter_recipe:recipe_book` is made but not yet re-tested.
 - Next: build-order step 3 (the book screen).
 
 ### How the item looks and where it is
 - Item model: vanilla's `minecraft:item/knowledge_book` (the green recipe-book icon) until the author draws a texture (grid pattern like the Crafter and crafting table). Not yet seen in the client.
 - Creative tab: Tools and Utilities, right after the book and quill, using `net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent` and `insertAfter` (the old `itemgroup.v1` package does not exist in Fabric API 0.166.2+26.3). Not yet checked in the client.
 - Recipe: shapeless, book and quill + crafting table + amethyst shard (the shard makes it a mid-game craft).
-- Recipe book unlock: the advancement `data/crafter_recipe_book/advancement/recipes/misc/crafter_recipe_book.json` unlocks the recipe when the player picks up a book and quill. The vanilla `minecraft:recipe_unlocked` criterion is left out on purpose: on 26.3 its key is `recipes`, not `recipe`, and the value format is unconfirmed (it made registry loading fail).
+- Recipe book unlock: the advancement `data/crafter_recipe/advancement/recipes/misc/recipe_book.json` unlocks the recipe when the player picks up a book and quill. The vanilla `minecraft:recipe_unlocked` criterion is left out on purpose: on 26.3 its key is `recipes`, not `recipe`, and the value format is unconfirmed (it made registry loading fail).
 
 ## One-line summary
 
@@ -31,10 +31,10 @@ A new item, the **Crafter Recipe Book**, stores one signed 3×3 crafting recipe.
 | Topic | Decision |
 |---|---|
 | Separate mod? | Yes. Standalone; Slot Control is an optional integration only (matching ghost visuals). |
-| Name | **Crafter Recipe Book** (mod id `crafter_recipe_book`). One item, no colours. |
+| Name | **Crafter Recipe Book** (mod id `crafter_recipe`). One item, no colours. |
 | Item | A real registered item, stack size 1, signed or not. It is an ordinary item used like a book, not a block: it cannot be placed. It can be stored wherever a normal book can (chests, shulker boxes, hoppers, barrels; chiseled bookshelves need the item in the `minecraft:bookshelf_books` tag). |
-| Recipe | Shapeless: book and quill + crafting table. |
-| Data storage | **No custom data component is registered.** The recipe lives in vanilla `minecraft:custom_data` under a `crafter_recipe_book` key, with a helper like slot_control's `PinItemData` (`../slot_control/src/main/java/dev/slotcontrol/PinItemData.java`). Reason: removing the mod must never corrupt saves. |
+| Recipe | Shapeless: book and quill + crafting table + amethyst shard. |
+| Data storage | **No custom data component is registered.** The recipe lives in vanilla `minecraft:custom_data` under a `crafter_recipe` key, with a helper like slot_control's `PinItemData` (`../slot_control/src/main/java/dev/slotcontrol/PinItemData.java`). Reason: removing the mod must never corrupt saves. |
 | Mod removed | The book and the recipe stored in it are lost (unknown item ids are dropped; accepted). Crafters stay normal: vanilla ignores the unknown book slot data, real items stay, hoppers and comparators are unaffected. Not yet checked on 26.3. |
 | Cells | Max one item per cell, 3×3 layout, each item stored with its position (cell index 0 to 8). Exact items, no tags. |
 | Redstone | **None.** The author never wanted redstone features: no comparator signal, no redstone behaviour on the book. The Crafter's normal redstone pulse is vanilla. |
@@ -74,7 +74,7 @@ The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout 
 ## Build order
 
 1. Project skeleton for 26.3 (Fabric, mod id, build config), copied from the `slot_control` layout; wire into the root `package.json`. **Done.**
-2. Item, `custom_data` helper, recipe, advancement. **Written, awaiting a rebuild.**
+2. Item, `custom_data` helper, recipe, advancement. **Done.**
 3. Book screen: a custom menu with the 3×3 real one-item slots, the result slot, a title field and a Sign button gated on a valid recipe; consume on signing, return on close; read-only view for signed books.
 4. Crafter: extra book slot in the block entity + menu, NBT save, drop on break.
 5. Filtering (`canPlaceItem` per cell) and the exact-layout craft check.
@@ -88,7 +88,7 @@ The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout 
 1. **Leftover items on insert:** refuse only, or also support sneak-dump?
 2. **Insert method:** players only for v1 (current plan), or hoppers/dispensers later?
 3. **Creative mode:** does signing consume items in creative? Not asked yet; my suggestion is that it does not.
-4. **Registry id** is `crafter_recipe_book:crafter_recipe_book`; change only if the author wants a shorter id.
+4. ~~Registry id~~ Settled 2026-12-01: `crafter_recipe:recipe_book`.
 
 ## Notes
 

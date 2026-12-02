@@ -1,4 +1,4 @@
-package dev.crafterrecipebook;
+package dev.crafterrecipe;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -7,13 +7,13 @@ import net.minecraft.world.item.component.CustomData;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The book's recipe lives inside the vanilla minecraft:custom_data component under "crafter_recipe_book".
+ * The book's recipe lives inside the vanilla minecraft:custom_data component under "crafter_recipe".
  * No custom data component type is registered, so removing the mod never makes vanilla drop or corrupt the item.
  * Each cell holds exactly one item id ("" = empty cell) at its position in the 3x3 layout; the result id is kept for the tooltip and preview.
  * Every read copies the custom_data tag once, so call {@link #readCells} once per frame or tick, not once per cell.
  */
 public final class CrafterRecipeBookData {
-	private static final String KEY = "crafter_recipe_book";
+	private static final String KEY = "crafter_recipe";
 	private static final String CELLS = "cells", RESULT = "result";
 	/** A 3x3 recipe, row by row. */
 	public static final int SIZE = 9;

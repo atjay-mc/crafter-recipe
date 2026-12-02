@@ -19,7 +19,7 @@
 	],
 	"rewards": {
 		"recipes": [
-			"crafter_recipe_book:crafter_recipe_book"
+			"crafter_recipe:recipe_book"
 		]
 	}
 }

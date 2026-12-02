@@ -1,4 +1,4 @@
-package dev.crafterrecipebook.client;
+package dev.crafterrecipe.client;
 
 import net.fabricmc.api.ClientModInitializer;
 

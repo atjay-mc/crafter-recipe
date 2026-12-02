@@ -1,7 +1,7 @@
-package dev.crafterrecipebook.test;
+package dev.crafterrecipe.test;
 
-import dev.crafterrecipebook.CrafterRecipeBookData;
-import dev.crafterrecipebook.CrafterRecipeBookItems;
+import dev.crafterrecipe.CrafterRecipeBookData;
+import dev.crafterrecipe.CrafterRecipeBookItems;
 import java.util.Arrays;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.component.DataComponents;

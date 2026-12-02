@@ -4,7 +4,6 @@ import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -14,7 +13,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -24,7 +22,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 /**
  * The book's screen on the server. A blank book: a 3x3 grid of one-item slots and a read-only preview of what the grid crafts on a written-book page,
  * with the book's button row and then the player's inventory in a chest-style panel below it. Closing returns the grid items, like a crafting table. Signing ({@link #sign}) writes the recipe into the book, names it,
- * gives it the enchanted glow and consumes the items (survival only: a creative player keeps them and gets them back on close).
+ * gives it the enchanted glow and consumes the items (in every game mode, creative included).
  * A signed book opens the same menu read-only: the grid shows the stored recipe and nothing can be moved.
  * Slot order: 0 = preview, 1..9 = grid (row by row), 10..45 = player inventory.
  * The slot positions match what the client screen draws behind them (a 192x192 page, buttons at y 194, the inventory panel from y 220).
@@ -68,7 +66,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 			// getItems() is an immutable view, so fill through setItem; "loading" keeps slotsChanged from broadcasting before the menu has a synchronizer.
 			loading = true;
 			String[] cells = CrafterRecipeBookData.readCells(bookData);
-			for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) grid.setItem(i, stackOf(cells[i]));
+			for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) grid.setItem(i, CrafterRecipeBookData.stackOf(cells[i]));
 			loading = false;
 			if (player.level() instanceof ServerLevel level) preview.setItem(0, craftResult(level, grid.asCraftInput()));
 		}
@@ -92,14 +90,6 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		return !preview.getItem(0).isEmpty();
 	}
 
-	/** The item for an id stored in a cell, or an empty stack for "" or an unknown id (an item from a removed mod). */
-	private static ItemStack stackOf(String id) {
-		if (id.isEmpty()) return ItemStack.EMPTY;
-		Identifier key = Identifier.tryParse(id);
-		Optional<Item> item = key == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(key);
-		return item.map(ItemStack::new).orElse(ItemStack.EMPTY);
-	}
-
 	/** What the grid crafts right now, or empty. Server only: recipes are not known to the client. */
 	public static ItemStack craftResult(ServerLevel level, CraftingInput input) {
 		Optional<RecipeHolder<CraftingRecipe>> recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
@@ -115,8 +105,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	}
 
 	/**
-	 * Sign the book: store the grid and the result, name it (the title, or the result item's name if the title is blank), give it the enchanted glow
-	 * and consume the items (not in creative). Refused for a signed book or a grid that crafts nothing. The caller closes the menu.
+	 * Sign the book: store the grid and the result, name it (the title, or "&lt;result item&gt; Recipe Book" if the title is blank), give it the enchanted glow
+	 * and consume the items (in every game mode, creative included). Refused for a signed book or a grid that crafts nothing. The caller closes the menu.
 	 * Separate from the network handler so tests can sign without a connection.
 	 */
 	public boolean sign(Player who, String title) {
@@ -135,9 +125,11 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 
 		String name = title.strip();
 		if (name.length() > MAX_TITLE) name = name.substring(0, MAX_TITLE);
-		book.set(DataComponents.ITEM_NAME, name.isEmpty() ? result.getHoverName() : Component.literal(name));
+		book.set(DataComponents.ITEM_NAME, name.isEmpty() ? Component.translatable("crafter_recipe.default_name", result.getHoverName()) : Component.literal(name));
 		book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-		if (!who.isCreative()) grid.clearContent();
+		// Who signed it and that it is the original: the book's tooltip shows "By <player>" and "Original", as a written book does.
+		CrafterRecipeBookData.writeSignature(book, who.getPlainTextName(), 0);
+		grid.clearContent();
 		return true;
 	}
 

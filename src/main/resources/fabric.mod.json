@@ -18,7 +18,11 @@
 	},
 	"accessWidener": "crafter_recipe.classtweaker",
 	"mixins": [
-		"crafter_recipe.mixins.json"
+		"crafter_recipe.mixins.json",
+		{
+			"config": "crafter_recipe.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.19.5",

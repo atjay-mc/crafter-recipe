@@ -3,14 +3,19 @@ package dev.crafterrecipe.test;
 import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.CrafterRecipeBookMenu;
+import dev.crafterrecipe.RecipeBookCloningRecipe;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +23,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 
 /** Game tests for the Crafter Recipe Book. Each failure throws, which the game test framework reports as a failed test. */
 public class CrafterRecipeBookGameTests {
@@ -118,12 +126,131 @@ public class CrafterRecipeBookGameTests {
 		Component name = book.get(DataComponents.ITEM_NAME);
 		if (name == null || !"My Sticks".equals(name.getString())) throw new IllegalStateException("the book should be named by the title, got " + name);
 		if (!Boolean.TRUE.equals(book.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE))) throw new IllegalStateException("a signed book should glow");
+		CustomData signed = book.get(DataComponents.CUSTOM_DATA);
+		if (CrafterRecipeBookData.readAuthor(signed).isEmpty()) throw new IllegalStateException("a signed book should record who signed it");
+		if (CrafterRecipeBookData.readGeneration(signed) != 0) throw new IllegalStateException("a freshly signed book is the original (generation 0)");
 
 		CustomData data = book.get(DataComponents.CUSTOM_DATA);
 		String[] cells = CrafterRecipeBookData.readCells(data);
 		if (!"minecraft:oak_planks".equals(cells[1]) || !"minecraft:oak_planks".equals(cells[4]) || !cells[0].isEmpty()) throw new IllegalStateException("cells were not stored");
 		if (!"minecraft:stick".equals(CrafterRecipeBookData.readResult(data))) throw new IllegalStateException("result was not stored");
 		if (!menu.grid().isEmpty()) throw new IllegalStateException("signing should consume the grid items");
+		helper.succeed();
+	}
+
+	/** Step 3: a blank title names the book "&lt;result item&gt; Recipe Book" (a translatable name, filled in with the result item's name). */
+	@GameTest
+	public void blankTitleUsesDefaultName(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		CrafterRecipeBookMenu menu = menuWithSticks(player);
+		if (!menu.sign(player, "  ")) throw new IllegalStateException("signing with a blank title should succeed");
+		Component name = player.getItemInHand(InteractionHand.MAIN_HAND).get(DataComponents.ITEM_NAME);
+		if (name == null || !(name.getContents() instanceof TranslatableContents contents) || !"crafter_recipe.default_name".equals(contents.getKey())) {
+			throw new IllegalStateException("a blank title should give the default name, got " + name);
+		}
+		helper.succeed();
+	}
+
+	/** The book can be put on a lectern and in a chiseled bookshelf: those accept only items in their tags (data/minecraft/tags/item). */
+	@GameTest
+	public void lecternAndBookshelfAcceptTheBook(GameTestHelper helper) {
+		var holder = BuiltInRegistries.ITEM.wrapAsHolder(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		if (!holder.is(ItemTags.LECTERN_BOOKS)) throw new IllegalStateException("the book should be in the lectern_books tag");
+		if (!holder.is(ItemTags.BOOKSHELF_BOOKS)) throw new IllegalStateException("the book should be in the bookshelf_books tag");
+		helper.succeed();
+	}
+
+	/**
+	 * A lectern must count the book as its book, blank or signed: its menu closes itself when hasBook is false, which is what happened before the mixin
+	 * (the screen opened and closed a tick later).
+	 */
+	@GameTest
+	public void lecternCountsTheBookAsABook(GameTestHelper helper) {
+		helper.setBlock(BlockPos.ZERO, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.HAS_BOOK, true));
+		LecternBlockEntity lectern = helper.getBlockEntity(BlockPos.ZERO, LecternBlockEntity.class);
+		ItemStack signed = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		CrafterRecipeBookData.write(signed, new String[] {"minecraft:stick", "", "", "", "", "", "", "", ""}, "minecraft:stick");
+		for (ItemStack book : List.of(new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK), signed)) {
+			lectern.setBook(book);
+			if (!lectern.hasBook()) throw new IllegalStateException("the lectern should count the recipe book as a book");
+		}
+		lectern.setBook(ItemStack.EMPTY);
+		if (lectern.hasBook()) throw new IllegalStateException("an empty lectern should have no book");
+		helper.succeed();
+	}
+
+	/** A signed book of the given generation, signed by "Alex", with a stick recipe (two oak planks). */
+	private static ItemStack signedBook(int generation) {
+		ItemStack book = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		CrafterRecipeBookData.write(book, new String[] {"", "minecraft:oak_planks", "", "", "minecraft:oak_planks", "", "", "", ""}, "minecraft:stick");
+		CrafterRecipeBookData.writeSignature(book, "Alex", generation);
+		return book;
+	}
+
+	private static CraftingInput grid(ItemStack... stacks) {
+		List<ItemStack> cells = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+		for (int i = 0; i < stacks.length; i++) cells.set(i, stacks[i]);
+		return CraftingInput.of(3, 3, cells);
+	}
+
+	/** Copying: a signed book plus Writable Books gives that many copies one generation older, with the recipe and author kept, and the original stays. */
+	@GameTest
+	public void signedBookCanBeCopied(GameTestHelper helper) {
+		RecipeBookCloningRecipe recipe = new RecipeBookCloningRecipe();
+		CraftingInput input = grid(signedBook(0), new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK));
+		if (!recipe.matches(input, helper.getLevel())) throw new IllegalStateException("a signed book and a blank recipe book should match");
+
+		ItemStack copy = recipe.assemble(input);
+		if (copy.getCount() != 1) throw new IllegalStateException("one craft gives one copy, got " + copy.getCount());
+		CustomData data = copy.get(DataComponents.CUSTOM_DATA);
+		if (CrafterRecipeBookData.readGeneration(data) != 1) throw new IllegalStateException("a copy of the original is generation 1");
+		if (!"Alex".equals(CrafterRecipeBookData.readAuthor(data))) throw new IllegalStateException("the copy should keep the author");
+		if (CrafterRecipeBookData.filledCells(data) != 2 || !"minecraft:stick".equals(CrafterRecipeBookData.readResult(data))) throw new IllegalStateException("the copy should keep the recipe");
+
+		var remaining = recipe.getRemainingItems(input);
+		if (remaining.get(0).getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK || remaining.get(0).getCount() != 1) throw new IllegalStateException("the original should stay");
+		helper.succeed();
+	}
+
+	/**
+	 * A copy of a copy cannot be copied, two blank books cannot be used at once (the book does not stack), a Writable Book is not the material,
+	 * and nothing but the signed book and one blank recipe book may be in the grid.
+	 */
+	@GameTest
+	public void onlyTheRightBooksCanBeCopied(GameTestHelper helper) {
+		RecipeBookCloningRecipe recipe = new RecipeBookCloningRecipe();
+		ItemStack blank = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		if (!recipe.matches(grid(signedBook(1), blank), helper.getLevel())) throw new IllegalStateException("a copy of the original can still be copied");
+		if (recipe.matches(grid(signedBook(2), blank), helper.getLevel())) throw new IllegalStateException("a copy of a copy must not be copied");
+		if (recipe.matches(grid(blank, blank.copy()), helper.getLevel())) throw new IllegalStateException("two blank books have nothing to copy");
+		if (recipe.matches(grid(signedBook(0)), helper.getLevel())) throw new IllegalStateException("copying needs a blank recipe book");
+		if (recipe.matches(grid(signedBook(0), new ItemStack(Items.WRITABLE_BOOK)), helper.getLevel())) throw new IllegalStateException("a writable book is not the material");
+		if (recipe.matches(grid(signedBook(0), blank, blank.copy()), helper.getLevel())) throw new IllegalStateException("only one blank book per copy");
+		if (recipe.matches(grid(signedBook(0), blank, new ItemStack(Items.STICK)), helper.getLevel())) throw new IllegalStateException("other items in the grid must not match");
+		if (recipe.matches(grid(signedBook(0), signedBook(0), blank), helper.getLevel())) throw new IllegalStateException("two signed books must not match");
+		helper.succeed();
+	}
+
+	/** The lectern's comparator signal is the number of filled recipe cells: 0 for a blank book, 1 to 9 for a signed one. */
+	@GameTest
+	public void lecternSignalCountsFilledCells(GameTestHelper helper) {
+		helper.setBlock(BlockPos.ZERO, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.HAS_BOOK, true));
+		LecternBlockEntity lectern = helper.getBlockEntity(BlockPos.ZERO, LecternBlockEntity.class);
+
+		lectern.setBook(new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK));
+		if (lectern.getRedstoneSignal() != 0) throw new IllegalStateException("a blank book should give 0, got " + lectern.getRedstoneSignal());
+
+		ItemStack two = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		CrafterRecipeBookData.write(two, new String[] {"", "minecraft:oak_planks", "", "", "minecraft:oak_planks", "", "", "", ""}, "minecraft:stick");
+		lectern.setBook(two);
+		if (lectern.getRedstoneSignal() != 2) throw new IllegalStateException("two filled cells should give 2, got " + lectern.getRedstoneSignal());
+
+		ItemStack nine = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		String[] all = new String[9];
+		Arrays.fill(all, "minecraft:stick");
+		CrafterRecipeBookData.write(nine, all, "minecraft:stick");
+		lectern.setBook(nine);
+		if (lectern.getRedstoneSignal() != 9) throw new IllegalStateException("nine filled cells should give 9, got " + lectern.getRedstoneSignal());
 		helper.succeed();
 	}
 

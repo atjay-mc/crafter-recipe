@@ -1,0 +1,10 @@
+{
+	"required": true,
+	"package": "dev.crafterrecipe.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"BookAccessMixin",
+		"BookViewScreenMixin"
+	],
+	"injectors": { "defaultRequire": 1 }
+}

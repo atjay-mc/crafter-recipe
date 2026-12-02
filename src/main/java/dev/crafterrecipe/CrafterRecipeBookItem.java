@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
-/** The Crafter Recipe Book. Using it opens its menu: editable when blank, a read-only view once signed. */
+/** The Crafter Recipe Book. Using it opens its menu: editable when blank, a read-only view once signed. (Its tooltip lines are added on the client, in CrafterRecipeBookClient.) */
 public class CrafterRecipeBookItem extends Item {
 	public CrafterRecipeBookItem(Properties properties) {
 		super(properties);

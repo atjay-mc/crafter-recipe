@@ -13,6 +13,7 @@ public class CrafterRecipeBook implements ModInitializer {
 	public void onInitialize() {
 		CrafterRecipeBookItems.init();
 		CrafterRecipeBookMenus.init();
+		CrafterRecipeBookRecipes.init();
 
 		PayloadTypeRegistry.serverboundPlay().register(SignBookPayload.TYPE, SignBookPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SignBookPayload.TYPE, (payload, context) -> {

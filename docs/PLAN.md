@@ -51,7 +51,7 @@ A new item, the **Crafter Recipe Book**, stores one signed 3×3 crafting recipe.
 
 ### In the Crafter (signed book inserted)
 The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout matches the book exactly and gives the book's result).** Without a book the Crafter is plain vanilla. Signals are not touched: every active pulse is checked the same way, and repeated crafts of the same recipe from stacks are fine.
-1. **Per-slot filter:** `canPlaceItem(slot, stack)` accepts only the item the book has for that cell. Cells the book leaves empty accept nothing. The book is the guide for where each item goes, which makes hopper feeding safe.
+1. **Per-slot filter:** `canPlaceItem(slot, stack)` accepts only the item the book has for that cell. **Cells the book leaves empty are disabled slots**, shown crossed out like the Crafter's own disabled slots, and nothing can be put in them (decided 2026-12-01). The disabling is virtual: the Crafter reports those slots as disabled while the book is in it, but its stored disabled slots are not changed, so taking the book out restores what the player had set. The book is the guide for where each item goes, which makes hopper feeding safe.
 2. **Ghost display:** the client draws a faint reference item in each empty recipe slot.
 3. **No intermediate recipes:** the Crafter produces nothing unless every non-empty cell holds its item. Example: a book for a duration-2 firework rocket. Remove one gunpowder and vanilla would craft duration 1; add one more and vanilla would craft duration 3. With the book neither happens.
    - *Ready check:* wrap `asCraftInput()` in `CrafterBlock.dispenseFrom` and return `CraftingInput.EMPTY` unless the layout matches exactly (same mechanism as slot_control's `CrafterReferenceMixin`).
@@ -61,7 +61,7 @@ The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout 
 
 ### Inserting a book into a Crafter with leftover items
 - Slots whose items match their cell: fine, they stay.
-- Any mismatch (wrong item, or an item in a cell the recipe leaves empty): **refuse the insert** with an actionbar message ("empty the crafter first").
+- Any mismatch (wrong item, or an item in a cell the recipe leaves empty, which is about to become disabled): **refuse the insert** with an actionbar message ("empty the crafter first").
 - Optional: sneak-click dumps the mismatched items, then inserts.
 
 ### Structure
@@ -75,7 +75,7 @@ The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout 
 
 1. Project skeleton for 26.3 (Fabric, mod id, build config), copied from the `slot_control` layout; wire into the root `package.json`. **Done.**
 2. Item, `custom_data` helper, recipe, advancement. **Done.**
-3. Book screen: a custom menu with the 3×3 real one-item slots, the result slot, a title field and a Sign button gated on a valid recipe; consume on signing, return on close; read-only view for signed books.
+3. **Written 2026-12-01, awaiting lint, game tests and the client check.** `CrafterRecipeBookMenu` (grid, preview, Sign via `clickMenuButton`, read-only view of a signed book), `CrafterRecipeBookMenus` (Fabric `ExtendedMenuType`), `CrafterRecipeBookItem` (`use` opens the menu), client `CrafterRecipeBookScreen` (page 1: a written-book page with the recipe laid out vertically (3x3 grid and result box with the crafting table's slot frames, an arrow pointing down), the book's [Sign] [Done] button row under it, then the inventory in the chest screen's panel; page 2: the book and quill title page with the title as plain page text and [Sign and Close] [Cancel]; the title goes to the server in `SignBookPayload`; a signed book is named by its title and gets the enchanted glow), `crafter_recipe.classtweaker` (makes `MenuScreens.register` accessible), 4 new game tests (grid lookup, sign stores and consumes, invalid recipe refused, signed book read-only; "close returns items" is checked in the client because game tests have no player connection). Book screen: a custom menu with the 3×3 real one-item slots, the result slot, a title field and a Sign button gated on a valid recipe; consume on signing, return on close; read-only view for signed books.
 4. Crafter: extra book slot in the block entity + menu, NBT save, drop on break.
 5. Filtering (`canPlaceItem` per cell) and the exact-layout craft check.
 6. Insert/remove rules for leftover items, with messages.

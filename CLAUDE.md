@@ -1,14 +1,14 @@
-# Recipe Box
+# Crafter Recipe Book
 
-Fabric mod (`dev.recipebox`, GitHub `adjay-mc/recipe-box`) for Minecraft 26.3. Adds a **Recipe Box** item holding one 3x3 recipe; inserted into a Crafter, it locks each slot to the item the recipe needs, shows ghost items, and only crafts that recipe.
+Fabric mod (`dev.crafterrecipebook`, mod id `crafter_recipe_book`, GitHub `atjay-mc/crafter-recipe-book`; the local folder is still `recipe_box` until the author renames it) for Minecraft 26.3. Adds a **Crafter Recipe Book** item holding one signed 3x3 recipe; put in a Crafter, it locks each slot to the item the recipe needs there, shows ghost items, and the Crafter only crafts that recipe.
 
-**Status: scaffold only.** `RecipeBox` just logs on load. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
+**Status: early.** The item, its recipe and the data helper exist; the book screen and the Crafter behaviour do not. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
 
 ## Where things are
 
-- `src/main/java/dev/recipebox/RecipeBox.java`: entrypoint. `src/client/java/dev/recipebox/client/RecipeBoxClient.java`: client entrypoint.
-- `src/main/resources/recipe_box.mixins.json`: mixin config (no mixins yet).
-- `src/gametest/java/dev/recipebox/test/RecipeBoxGameTests.java`: game tests.
+- `src/main/java/dev/crafterrecipebook/CrafterRecipeBook.java`: entrypoint (`CrafterRecipeBookItems` registers the item, `CrafterRecipeBookData` stores the recipe in `custom_data`). `src/client/java/dev/crafterrecipebook/client/CrafterRecipeBookClient.java`: client entrypoint.
+- `src/main/resources/crafter_recipe_book.mixins.json`: mixin config (no mixins yet).
+- `src/gametest/java/dev/crafterrecipebook/test/CrafterRecipeBookGameTests.java`: game tests.
 - `scripts/`, `.github/workflows/`, `package.json`, `CHANGELOG.md`: copied from the `slot_control` template. They behave the same way, except `scripts/release.mjs`: the first release waits for the first feat/fix/perf/revert commit, so the scaffold `chore:` commit releases nothing.
 - Reference code for Crafter mixins: `../slot_control/src/main/java/dev/slotcontrol/mixin/` (`CrafterLockMixin`, `CrafterReferenceMixin`). Read them before writing new ones, and don't edit slot_control from here.
 

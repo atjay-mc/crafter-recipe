@@ -1,8 +1,8 @@
-# Recipe Box
+# Crafter Recipe Book
 
-A Fabric mod (Minecraft 26.3) that adds a **Recipe Box** item. Insert it into a Crafter and the Crafter is locked to that recipe: each slot only accepts the item the recipe needs, the recipe shows as ghost items, and only that recipe is crafted.
+A Fabric mod (Minecraft 26.3) that adds a **Crafter Recipe Book** item. Write a 3x3 recipe into the book and sign it. Put the signed book in a Crafter and the Crafter is locked to that recipe: each slot only accepts the item the recipe needs there, and only that recipe is crafted.
 
-Status: scaffold only. See [docs/PLAN.md](docs/PLAN.md) for the design and build order.
+Status: early development (the item and its recipe exist; the book screen and the Crafter behaviour are not built yet). See [docs/PLAN.md](docs/PLAN.md) for the design and build order.
 
 ## Development
 

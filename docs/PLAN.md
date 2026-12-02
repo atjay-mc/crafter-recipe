@@ -1,83 +1,97 @@
-# Recipe Box — Plan
+# Crafter Recipe Book — Plan
 
-Working name: **Recipe Box** (alternatives: Crafter Blueprints, Blueprint Crafter). Target: Minecraft **26.3** first, port later.
+Target: Minecraft **26.3** first, port later. All development happens on branch `mc-26.3`.
 
 ## Project status
 
-- Repo: `adjay-mc/recipe-box` (GitHub), MIT license, author 1atharvad. Local folder: `minecraft_mods/recipe_box` (git initialized; Gradle build, scripts, CI workflows, entrypoints, an empty mixin config and a game test file are in place; no mod features yet).
-- Sibling mods in this workspace: `slot_control`, `bundle_references`. The root `package.json` runs build/test/release scripts across them, and `recipe_box` is already wired in there. `slot_control` was the template (Gradle wrapper, `scripts/`, `docs/`, `CHANGELOG.md`).
-- Done: build-order step 1 (skeleton for 26.3, wired into the root `package.json`).
-- Next step: build-order step 2 (Recipe Box item, data component, recipe).
+- Repo: `atjay-mc/crafter-recipe-book` (GitHub), MIT license, author 1atharvad. Local folder: `minecraft_mods/recipe_box` (the author renames it at the end of a session; the root `package.json` wires the folder in, so update it then). Mod id `crafter_recipe_book`, package `dev.crafterrecipebook`.
+- Sibling mods in this workspace: `slot_control`, `bundle_references`. `slot_control` was the template (Gradle wrapper, `scripts/`, `docs/`, `CHANGELOG.md`).
+- **Done: step 1** (skeleton for 26.3, wired into the root `package.json`).
+- **Step 2 written** (item `crafter_recipe_book:crafter_recipe_book` in `CrafterRecipeBookItems`, the `custom_data` helper `CrafterRecipeBookData`, shapeless recipe, advancement, lang, item model, 5 game tests). Lint and the game tests passed for the first version; **nothing has been rebuilt since the rewrite to one item and the rename to Crafter Recipe Book (2026-11-19)**, and nothing is committed yet. The first commit will hold only the book code.
+- Next: build-order step 3 (the book screen).
+
+### How the item looks and where it is
+- Item model: vanilla's `minecraft:item/knowledge_book` (the green recipe-book icon) until the author draws a texture (grid pattern like the Crafter and crafting table). Not yet seen in the client.
+- Creative tab: Tools and Utilities, right after the book and quill, using `net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent` and `insertAfter` (the old `itemgroup.v1` package does not exist in Fabric API 0.166.2+26.3). Not yet checked in the client.
+- Recipe: shapeless, book and quill + crafting table + amethyst shard (the shard makes it a mid-game craft).
+- Recipe book unlock: the advancement `data/crafter_recipe_book/advancement/recipes/misc/crafter_recipe_book.json` unlocks the recipe when the player picks up a book and quill. The vanilla `minecraft:recipe_unlocked` criterion is left out on purpose: on 26.3 its key is `recipes`, not `recipe`, and the value format is unconfirmed (it made registry loading fail).
 
 ## One-line summary
 
-A new item, the **Recipe Box**, stores one 3×3 crafting recipe. Insert it into a **Crafter** (via a new dedicated slot) and the crafter is locked to that recipe: each of its 9 slots only accepts the item the recipe needs, the recipe is shown as ghost items, and it only crafts that recipe.
+A new item, the **Crafter Recipe Book**, stores one signed 3×3 crafting recipe. Put it in a **Crafter** (via a new dedicated slot) and the Crafter is locked to that recipe: each of its 9 slots only accepts the item the recipe needs there, the recipe is shown as ghost items, and it only crafts that recipe.
 
 ## Why
 
-- Hopper-fed crafters jam when the wrong item lands in the wrong slot, or when a partial grid matches a smaller recipe.
+- Hopper-fed crafters jam when the wrong item lands in the wrong slot, or when a partial grid matches a smaller recipe, or when a second signal crafts a smaller valid recipe from leftovers.
 - Slot Control's locked slots try to solve this with real reference items, which breaks for unstackable items (a locked slot needs 2 items: the reference plus one to use).
-- The Recipe Box does it virtually: it holds no items in the crafter, so there is no stack-size limit.
+- The book does it with a stored layout: nothing is placed in the Crafter for it, so there is no stack-size limit.
 
 ## Decisions made
 
 | Topic | Decision |
 |---|---|
 | Separate mod? | Yes. Standalone; Slot Control is an optional integration only (matching ghost visuals). |
-| Reference items | **Virtual.** Nothing is placed in the crafter. The box defines filters + ghost display. |
-| Redstone | The box is not one of the 9 slots, so the comparator reads only real contents (vanilla behavior). It acts only as a blueprint. |
-| Unstackables | Work: one item per slot is a complete, valid input. |
-| Box contents | Max one item per cell, 3×3 layout, stored as a ghost layout in a data component (not real inventory). |
-| Box recipe | Crafted from shulker shell(s). Stack size 1. Exact recipe TBD. |
+| Name | **Crafter Recipe Book** (mod id `crafter_recipe_book`). One item, no colours. |
+| Item | A real registered item, stack size 1, signed or not. It is an ordinary item used like a book, not a block: it cannot be placed. It can be stored wherever a normal book can (chests, shulker boxes, hoppers, barrels; chiseled bookshelves need the item in the `minecraft:bookshelf_books` tag). |
+| Recipe | Shapeless: book and quill + crafting table. |
+| Data storage | **No custom data component is registered.** The recipe lives in vanilla `minecraft:custom_data` under a `crafter_recipe_book` key, with a helper like slot_control's `PinItemData` (`../slot_control/src/main/java/dev/slotcontrol/PinItemData.java`). Reason: removing the mod must never corrupt saves. |
+| Mod removed | The book and the recipe stored in it are lost (unknown item ids are dropped; accepted). Crafters stay normal: vanilla ignores the unknown book slot data, real items stay, hoppers and comparators are unaffected. Not yet checked on 26.3. |
+| Cells | Max one item per cell, 3×3 layout, each item stored with its position (cell index 0 to 8). Exact items, no tags. |
+| Redstone | **None.** The author never wanted redstone features: no comparator signal, no redstone behaviour on the book. The Crafter's normal redstone pulse is vanilla. |
 | Crafting bench | Out of scope for v1 (a crafting table has no inventory). Possible v2: auto-fill the grid from the player's inventory. |
 
-## Behavior spec
+## Behaviour spec
 
-### The box
-- Holds a 3×3 pattern plus the recipe result (for tooltip and preview).
-- Written by **imprinting** or by **hand-filling** (open question below).
+### The book screen
+- Using the book opens a screen with the same 3×3 layout as the Crafter, a down arrow to a result slot that shows what the layout crafts, and the player's inventory open below, so single items can be added to the grid.
+- **Real slots, one item per slot.** Items move from the player's inventory into the grid. Closing without signing returns them (copy the vanilla crafting table's close handling, which also covers disconnects and death).
+- **Signing consumes the items.** Saving is signing: the items are stored in the book (one per used cell) and removed from the player. Signing needs a layout that matches a real recipe (the result slot shows it first).
+- **A signed book is not editable**, like a signed written book. Using a signed book opens a read-only view of its recipe.
+- The name is set when signing, like a normal book's title, and defaults to the result item's name. The anvil still works later.
 
-### In the crafter (box inserted)
-1. **Per-slot filter:** `canPlaceItem(slot, stack)` accepts only the item the box has for that cell. Cells the box leaves empty accept nothing.
+### In the Crafter (signed book inserted)
+The rule: **craft only if vanilla's recipe is valid AND (no book, or the layout matches the book exactly and gives the book's result).** Without a book the Crafter is plain vanilla. Signals are not touched: every active pulse is checked the same way, and repeated crafts of the same recipe from stacks are fine.
+1. **Per-slot filter:** `canPlaceItem(slot, stack)` accepts only the item the book has for that cell. Cells the book leaves empty accept nothing. The book is the guide for where each item goes, which makes hopper feeding safe.
 2. **Ghost display:** the client draws a faint reference item in each empty recipe slot.
-3. **Recipe lock:** the crafter only crafts when every non-empty recipe cell holds its item. Vanilla then consumes one item per slot as normal.
-   - *Ready check:* wrap the crafter's input read; return an empty input unless all recipe cells are filled (stops a partial grid matching a smaller recipe).
-   - *Recipe check:* the matched recipe must be the box's recipe (or produce the same result).
-4. **Removing the box:** just drops the filters. Real items stay in the crafter. No cleanup needed.
-5. **Breaking the crafter:** drop the box with it. No fake items exist, so there is nothing to strip.
+3. **No intermediate recipes:** the Crafter produces nothing unless every non-empty cell holds its item. Example: a book for a duration-2 firework rocket. Remove one gunpowder and vanilla would craft duration 1; add one more and vanilla would craft duration 3. With the book neither happens.
+   - *Ready check:* wrap `asCraftInput()` in `CrafterBlock.dispenseFrom` and return `CraftingInput.EMPTY` unless the layout matches exactly (same mechanism as slot_control's `CrafterReferenceMixin`).
+   - *Recipe check:* the matched recipe must give the book's result.
+4. **Removing the book:** just drops the filters. Real items stay in the Crafter.
+5. **Breaking the Crafter:** drop the book with it.
 
-### Inserting a box into a crafter with leftover items
+### Inserting a book into a Crafter with leftover items
 - Slots whose items match their cell: fine, they stay.
 - Any mismatch (wrong item, or an item in a cell the recipe leaves empty): **refuse the insert** with an actionbar message ("empty the crafter first").
 - Optional: sneak-click dumps the mismatched items, then inserts.
 
 ### Structure
-- The crafter's container stays at **9 slots** so hoppers and comparators behave as vanilla.
-- The box lives in an extra block-entity field with its own NBT save.
+- The Crafter's container stays at **9 slots** so hoppers and comparators behave as vanilla.
+- The book lives in an extra block-entity field with its own NBT save.
 - `CrafterMenu` gets one extra slot (client/server sync needed).
-- Automated box insertion (hoppers, dispensers) is not in v1: players only.
+- Automated book insertion (hoppers, dispensers) is not in v1: players only.
+- Reference mixins: `slot_control/src/main/java/dev/slotcontrol/mixin/` (`CrafterReferenceMixin` for the input wrap, `CrafterLockMixin` for `canPlaceItem`). Names confirmed to exist on 26.3: `dispenseFrom`, `asCraftInput`, `canPlaceItem`, `getContainerSize`.
 
 ## Build order
 
-1. Project skeleton for 26.3 (Fabric, mod id, build config), copied from the `slot_control` layout; wire into the root `package.json`.
-2. Recipe Box item, data component, recipe (shulker shell).
-3. Box GUI: imprint / fill the 3×3 pattern, result preview, validation.
-4. Crafter: extra box slot in block entity + menu, NBT save, drop on break.
-5. Filtering (`canPlaceItem` per cell) and the ready/recipe checks.
+1. Project skeleton for 26.3 (Fabric, mod id, build config), copied from the `slot_control` layout; wire into the root `package.json`. **Done.**
+2. Item, `custom_data` helper, recipe, advancement. **Written, awaiting a rebuild.**
+3. Book screen: a custom menu with the 3×3 real one-item slots, the result slot, a title field and a Sign button gated on a valid recipe; consume on signing, return on close; read-only view for signed books.
+4. Crafter: extra book slot in the block entity + menu, NBT save, drop on break.
+5. Filtering (`canPlaceItem` per cell) and the exact-layout craft check.
 6. Insert/remove rules for leftover items, with messages.
-7. Client ghost rendering of the recipe in the crafter screen.
+7. Client ghost rendering of the recipe in the Crafter screen.
 8. Optional: Slot Control integration (shared ghost visuals).
-9. Tests (gametests): filtering, ready check, unstackable recipe, comparator unchanged, break/drop, box swap.
+9. Tests (game tests): filtering, craft check, unstackable recipe, break/drop, book swap.
 
 ## Open questions
 
-1. **Imprint vs hand-fill:** blank box imprinted from a crafting grid (validated, with result preview), or fill the 9 cells by hand (simpler, but invalid layouts just never craft)?
-2. **Tags / flexible ingredients:** store the exact item, or the ingredient so any tag member is accepted (better for "any planks" and datapack recipes)?
-3. **Leftover items on insert:** refuse only, or also support sneak-dump?
-4. **Insert method:** players only for v1 (current plan), or hoppers/dispensers later?
-5. **Exact box recipe** and name.
+1. **Leftover items on insert:** refuse only, or also support sneak-dump?
+2. **Insert method:** players only for v1 (current plan), or hoppers/dispensers later?
+3. **Creative mode:** does signing consume items in creative? Not asked yet; my suggestion is that it does not.
+4. **Registry id** is `crafter_recipe_book:crafter_recipe_book`; change only if the author wants a shorter id.
 
 ## Notes
 
-- Slot Control's current locked-crafter logic (CrafterReferenceMixin, CrafterLockMixin) has the unstackable limitation; it could later move to the same virtual model.
-- Reference code for crafter mixins: `slot_control/src/main/java/dev/slotcontrol/mixin/`.
+- 26.3 API names confirmed from slot_control's `PinItemData`: `CustomData.copyTag()` / `CustomData.of(tag)`, `DataComponents.CUSTOM_DATA`, `CompoundTag.getCompoundOrEmpty` / `getLongOr`, `net.minecraft.world.item.ItemStack`, `org.jspecify.annotations.Nullable`. Confirmed by a build: `Identifier`, `Item.Properties.setId`, `getStringOr` / `putString`.
+- The first design was a shulker-box-style item in 17 colours, placed on a surface with a comparator signal. It was replaced by this book design on 2026-11-19 and that code is gone.
+- Slot Control's current locked-crafter logic (`CrafterReferenceMixin`, `CrafterLockMixin`) has the unstackable limitation; it could later move to the same stored-layout model.

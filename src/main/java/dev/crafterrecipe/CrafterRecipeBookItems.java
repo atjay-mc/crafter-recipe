@@ -21,7 +21,7 @@ public final class CrafterRecipeBookItems {
 
 	private static Item register(String name) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(CrafterRecipeBook.MOD_ID, name));
-		return Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(1)));
+		return Registry.register(BuiltInRegistries.ITEM, key, new CrafterRecipeBookItem(new Item.Properties().setId(key).stacksTo(1)));
 	}
 
 	/** Call once from the mod entrypoint: loads this class (which registers the item) and lists it in the Tools and Utilities tab, after the book and quill. */

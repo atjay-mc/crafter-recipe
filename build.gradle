@@ -26,6 +26,9 @@ sourceSets {
 loom {
 	splitEnvironmentSourceSets()
 
+	// Lets the client register the book screen (Fabric's menu tweaker for MenuScreens.register is not transitive).
+	accessWidenerPath = file("src/main/resources/crafter_recipe.classtweaker")
+
 	runs {
 		client {
 			runDir "run" // dev client files (saves, options.txt) live in ./run

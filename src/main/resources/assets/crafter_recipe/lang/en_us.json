@@ -1,3 +1,7 @@
 {
-	"item.crafter_recipe.recipe_book": "Crafter Recipe Book"
+	"item.crafter_recipe.recipe_book": "Crafter Recipe Book",
+	"crafter_recipe.sign": "Sign",
+	"crafter_recipe.title": "Enter Book Title:",
+	"crafter_recipe.sign_and_close": "Sign and Close",
+	"crafter_recipe.warning": "Note! When you sign the book, it will no longer be editable."
 }

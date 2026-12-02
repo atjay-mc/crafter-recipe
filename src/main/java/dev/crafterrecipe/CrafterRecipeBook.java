@@ -1,6 +1,9 @@
 package dev.crafterrecipe;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerPlayer;
 
 public class CrafterRecipeBook implements ModInitializer {
 	public static final String MOD_ID = "crafter_recipe";
@@ -9,6 +12,13 @@ public class CrafterRecipeBook implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		CrafterRecipeBookItems.init();
+		CrafterRecipeBookMenus.init();
+
+		PayloadTypeRegistry.serverboundPlay().register(SignBookPayload.TYPE, SignBookPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(SignBookPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (player.containerMenu instanceof CrafterRecipeBookMenu menu && menu.sign(player, payload.title())) player.closeContainer();
+		});
 		LOGGER.info("Crafter Recipe Book loaded");
 	}
 }

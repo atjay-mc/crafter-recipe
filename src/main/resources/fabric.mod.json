@@ -16,6 +16,7 @@
 		"main": ["dev.crafterrecipe.CrafterRecipeBook"],
 		"client": ["dev.crafterrecipe.client.CrafterRecipeBookClient"]
 	},
+	"accessWidener": "crafter_recipe.classtweaker",
 	"mixins": [
 		"crafter_recipe.mixins.json"
 	],

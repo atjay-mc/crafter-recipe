@@ -1,0 +1,42 @@
+package dev.crafterrecipe;
+
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+
+/** The Crafter Recipe Book. Using it opens its menu: editable when blank, a read-only view once signed. */
+public class CrafterRecipeBookItem extends Item {
+	public CrafterRecipeBookItem(Properties properties) {
+		super(properties);
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (player instanceof ServerPlayer serverPlayer) serverPlayer.openMenu(new Provider(hand));
+		return InteractionResult.SUCCESS;
+	}
+
+	private record Provider(InteractionHand hand) implements ExtendedMenuProvider<Integer> {
+		@Override
+		public Component getDisplayName() {
+			return Component.translatable("item.crafter_recipe.recipe_book");
+		}
+
+		@Override
+		public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+			return new CrafterRecipeBookMenu(containerId, inventory, hand.ordinal());
+		}
+
+		@Override
+		public Integer getScreenOpeningData(ServerPlayer player) {
+			return hand.ordinal();
+		}
+	}
+}

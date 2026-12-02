@@ -1,0 +1,25 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has_writable_book": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:writable_book"
+					}
+				]
+			}
+		}
+	},
+	"requirements": [
+		[
+			"has_writable_book"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"crafter_recipe_book:crafter_recipe_book"
+		]
+	}
+}

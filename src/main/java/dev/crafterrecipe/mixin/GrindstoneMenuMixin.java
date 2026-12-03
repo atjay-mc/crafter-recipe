@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A grindstone wipes a signed Crafter Recipe Book back to a blank one. A signed book alone in either input slot gives a fresh blank book
- * (no recipe, no name, no signature). The items the recipe was signed with are gone for good: signing consumed them, and nothing returns them here.
+ * (no recipe, no name, no signature). Wiping an original returns the items it was signed with; a copy returns nothing (see {@link GrindstoneResultSlotMixin}).
  * Vanilla only does the work in {@code computeResult}; the input slots' {@code mayPlace} is handled by {@link GrindstoneInputSlotMixin}.
  */
 @Mixin(GrindstoneMenu.class)

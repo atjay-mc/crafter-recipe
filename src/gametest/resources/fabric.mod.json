@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "crafter_recipe_test",
 	"version": "1.0.0",
-	"name": "Crafter Recipe Book tests",
+	"name": "Crafter Recipe tests",
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [

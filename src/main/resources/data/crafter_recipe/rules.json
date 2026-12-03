@@ -1,5 +1,6 @@
 {
 	"max_title_length": 32,
 	"max_copy_generation": 1,
-	"allow_copying": true
+	"allow_copying": true,
+	"wipe_refunds_original": true
 }

@@ -15,7 +15,7 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
  * The book's server-side settings, read from {@code data/crafter_recipe/rules.json} on every data reload, so a datapack (or a modpack) can change them
  * without code: the highest-priority pack that has the file wins. The core behaviour stays in code; this only holds numbers and switches.
  * <pre>
- * { "max_title_length": 32, "max_copy_generation": 1, "allow_copying": true }
+ * { "max_title_length": 32, "max_copy_generation": 1, "allow_copying": true, "wipe_refunds_original": true }
  * </pre>
  * A missing file, key or a bad value gives the default (bad values are logged). The settings are global to the running server.
  */
@@ -26,8 +26,14 @@ public final class CrafterRecipeBookRules {
 	private static volatile int maxTitleLength = DEFAULT_MAX_TITLE;
 	private static volatile int maxCopyGeneration = DEFAULT_MAX_COPY_GENERATION;
 	private static volatile boolean allowCopying = true;
+	private static volatile boolean wipeRefundsOriginal = true;
 
 	private CrafterRecipeBookRules() {}
+
+	/** True (the default): wiping an original signed book in a grindstone gives back the items it was signed with. Copies never do. */
+	public static boolean wipeRefundsOriginal() {
+		return wipeRefundsOriginal;
+	}
 
 	/** The longest title a player can sign with (the same default as a written book). */
 	public static int maxTitleLength() {
@@ -49,6 +55,7 @@ public final class CrafterRecipeBookRules {
 		maxTitleLength = intIn(json, "max_title_length", DEFAULT_MAX_TITLE, 1, MAX_TITLE_LIMIT);
 		maxCopyGeneration = intIn(json, "max_copy_generation", DEFAULT_MAX_COPY_GENERATION, 0, MAX_COPY_GENERATION_LIMIT);
 		allowCopying = boolIn(json, "allow_copying", true);
+		wipeRefundsOriginal = boolIn(json, "wipe_refunds_original", true);
 	}
 
 	private static int intIn(JsonObject json, String key, int fallback, int min, int max) {

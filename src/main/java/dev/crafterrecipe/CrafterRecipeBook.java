@@ -21,6 +21,6 @@ public class CrafterRecipeBook implements ModInitializer {
 			ServerPlayer player = context.player();
 			if (player.containerMenu instanceof CrafterRecipeBookMenu menu && menu.sign(player, payload.title())) player.closeContainer();
 		});
-		LOGGER.info("Crafter Recipe Book loaded");
+		LOGGER.info("Crafter Recipe loaded");
 	}
 }

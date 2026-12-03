@@ -9,6 +9,7 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 
 // Dev-only helper mod, shared by all mod projects from ../dev_util (noon world, GUI scale 5). Only wired in when that
@@ -69,6 +70,11 @@ fabricApi {
 dependencies {
 	// The shared dev_util mod is added to the run classpath only (and only if ../dev_util exists); it is not part of the released jar.
 	runtimeOnly sourceSets.dev.output
+	// Mod Menu is optional: compiled against for the settings button, never required (the mod works without it, and it is not in the released jar).
+	// 21.0.2 is the Mod Menu release for Minecraft 26.3 (the 22.0.0 alphas are for 26.4); change it together with minecraft_version.
+	clientCompileOnly("com.terraformersmc:modmenu:21.0.2") { transitive = false }
+	// Also load Mod Menu in the dev client (npm run client) so the settings screen can be opened and tested.
+	clientRuntimeOnly("com.terraformersmc:modmenu:21.0.2") { transitive = false }
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"

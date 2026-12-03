@@ -5,6 +5,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -157,7 +158,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		// Items with a name, enchantments or other data are stored in full, so the recipe asks for exactly those items.
 		CrafterRecipeBookData.writeStacks(book, stacks, level.registryAccess());
 
-		String name = title.strip();
+		// The title comes from the client: drop control characters and formatting codes (as the anvil does) so it cannot fake colours or break lines in the tooltip.
+		String name = StringUtil.filterText(title).strip();
 		int maxTitle = CrafterRecipeBookRules.maxTitleLength();
 		if (name.length() > maxTitle) name = name.substring(0, maxTitle);
 		book.set(DataComponents.ITEM_NAME, name.isEmpty() ? Component.translatable("crafter_recipe.default_name", result.getHoverName()) : Component.literal(name));
@@ -165,7 +167,8 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		// Who signed it and that it is the original: the book's tooltip shows "By <player>" and "Original", as a written book does.
 		CrafterRecipeBookData.writeSignature(book, who.getPlainTextName(), 0);
 		CrafterRecipeBookData.writeResultCount(book, result.getCount());
-		grid.clearContent();		return true;
+		grid.clearContent();
+		return true;
 	}
 
 	@Override

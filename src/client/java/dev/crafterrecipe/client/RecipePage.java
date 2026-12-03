@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The recipe page of the book, drawn on the written-book background: a heading, the 3x3 grid, an arrow pointing down and the result box, all centred on one x.
  * Used by the book screen (which puts real slots on top) and by the lectern (which draws the stored recipe as plain items).
- * Offsets are from the top of the book art: heading y 28, grid frames y 44 to 98, arrow y 104 to 120, result frame y 126 to 152.
+ * Offsets are from the top of the book art: heading y 25 (ornaments at y 19 and 37), grid frames y 44 to 98, arrow y 104 to 120, result frame y 126 to 152.
  */
 public final class RecipePage {
 	private static final Identifier CRAFTING_TABLE = Identifier.withDefaultNamespace("textures/gui/container/crafting_table.png");
@@ -31,10 +31,10 @@ public final class RecipePage {
 		FontDescription headingFont = CrafterRecipeBookStyle.headingFont();
 		if (headingFont != null) headingStyle = headingStyle.withFont(headingFont);
 		Component styled = heading.copy().withStyle(headingStyle);
-		g.text(font, styled, centreX - font.width(styled) / 2, top + 28, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.headingColor(), false);
+		g.text(font, styled, centreX - font.width(styled) / 2, top + 25, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.headingColor(), false);
 		if (CrafterRecipeBookStyle.ornament()) {
-			drawOrnament(g, centreX, top + 22);
-			drawOrnament(g, centreX, top + 40);
+			drawOrnament(g, centreX, top + 19);
+			drawOrnament(g, centreX, top + 37); // leaves 4 px of space above the grid frames (y 44)
 		}
 		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 27, top + 44, 29.0F, 16.0F, 54, 54, 256, 256);
 		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 13, top + 126, 119.0F, 30.0F, 26, 26, 256, 256);

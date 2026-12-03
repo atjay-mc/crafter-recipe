@@ -1,4 +1,4 @@
-# Crafter Recipe Book: manual client checklist
+# Crafter Recipe: manual client checklist
 
 What the headless tests (`npm test`) cannot see. Run `npm run client`, make a creative world and `/give` yourself writable books, crafting tables and amethyst shards. Only the author ticks items. Minecraft 26.3, branch `mc-26.3`.
 
@@ -61,9 +61,78 @@ This list covers the item, its recipe, its advancement and the book menu (step 3
 - [x] The page-turn sound plays only when the page flips ([Sign] to the title page, [Cancel] or Escape back), as in a vanilla book. Opening the book and signing it make no sound.
 - [x] A blank book shows the green knowledge-book icon; a signed book (and a copy) shows the written-book icon, in the inventory, the hand and as a dropped item.
 - [x] Signing your first book unlocks the advancement "Written in Stone" (toast and chat); owning a copy unlocks "Recipe Duplicator". No advancement error in the log.
-- [x] Grindstone: a signed book goes into either input slot (also with shift-click) and the output is a blank recipe book. A blank book does not go in. Taking it leaves a blank book with no name, glow, signature or recipe, and the grid items from the old recipe are not returned.
+- [x] Grindstone: a signed book goes into either input slot (also with shift-click) and the output is a blank recipe book. A blank book does not go in. Taking it leaves a blank book with no name, glow, signature or recipe. (Changed 2026-12-02: an original gives its items back, see "Crafter filtering" below; a copy still gives nothing.)
 - [x] Grindstone: a signed book together with another item gives no output. Vanilla grindstone use (enchanted or damaged items) still works.
+
+## Crafter book slot (step 4)
+- [x] Book slot place: a new slot with a grey frame sits left of the 4th crafting slot (the left slot of the middle row), in the left margin of the screen.
+- [x] Book slot frame: its frame is not cut off by the screen's border, and it does not cover the title "Crafter" at the top left.
+- [x] Gap: the crafting grid, the arrow/redstone icon and the result slot are moved 8 px to the right, leaving a gap of about 8 px between the book slot and the grid.
+- [x] Crafting slots line up: each of the 9 crafting slots sits exactly inside its painted frame (items drawn in a slot are centred in the frame).
+- [x] Result slot lines up: the result slot sits in its larger frame, and the frame is not cut off at the right border.
+- [x] No leftovers: there are no old frames, double borders or stray lines at the old positions of the grid and the result.
+- [x] Redstone icon: the icon (powered and unpowered) sits where the arrow is, between the grid and the result.
+- [x] Inventory: the player's inventory and hotbar below are unchanged and still line up with their frames.
+- [ ] Hover and clicks: the hover highlight, the item tooltips and clicks happen on the slot you point at (try every crafting slot and the result).
+- [x] Disabled slots (no book in the Crafter): click-toggled disabled slots show their crossed-out icon on the right slots, and the disabled-slot tooltip appears on them. With a book in, the slots cannot be toggled (see "Crafter filtering").
+- [x] While the book slot is empty it shows the Recipe Book item faint, washed out the same way as the ghost items in the grid (same `ghost_color` and `ghost_alpha`), and the faint book disappears when a book is in the slot. A resource pack can change the look through the item model and `style.json`.
+- [x] A signed book can be put in the slot (click, and shift-click from the inventory). A blank book, a stick or any other item cannot. Only one fits.
+- [x] Shift-click on the book in the slot puts it back in the inventory, not into a crafting slot. Shift-click on a signed book when the slot is already full behaves as vanilla (it goes into a crafting slot).
+- [x] The Crafter still crafts as vanilla with a book in the slot (steps 5 to 7 are not built): put planks in a column and a pulse crafts sticks as before. The slot has no effect on the crafting grid, the disabled slots or the result.
+- [x] With a book in the Crafter, hoppers above, below and beside it never move the book (they only move items in and out of the 9 crafting slots, as in vanilla), and a comparator reads the same as without a book (the book is not counted).
+- [x] Close and reopen the Crafter, and quit and reload the world: the book is still in the slot, with its name and glow.
+- [x] Break the Crafter: the book drops with the items (in survival and creative). Break a Crafter with an empty book slot: nothing extra drops.
+- [x] With a second player (or after relogging) the slot shows the same book; changing it updates for both while the screen is open.
+- [x] No error in the log when opening, filling or emptying the slot, and a normal Crafter without a book is unchanged.
+
+## Crafter filtering (step 5) and the grindstone refund
+Set up: a signed book for a recipe you can test, for example 2 oak planks in a column (sticks). Also sign one with a named or enchanted item, for example the vanilla dispenser: 7 cobblestone, 1 redstone and an enchanted bow (`/give @s bow[enchantments={power:3}]`).
+- [x] With the stick book in the Crafter's book slot, the 7 cells the recipe leaves empty are crossed out like vanilla's disabled slots, the 2 plank cells are open, and nothing can be put in a crossed-out cell (click or shift-click).
+- [x] A plank goes into a plank cell. A stick, a different plank type or a renamed plank does not. Taking the book out removes the cross-outs and gives back exactly the slots you had set before.
+- [x] With a book in the Crafter, clicking an empty crafting slot with an empty hand does not cross it out or open it (no click sound), neither a crossed-out slot nor an open one. Hovering a crossed-out slot shows no "click to enable" hint with a book in. Without a book, clicking toggles slots and the hint shows, as in vanilla.
+- [x] Close a slot by hand first (click it with no book in), one the stick recipe needs (cell 2 or 5) and one it does not. Put the stick book in: the needed slot is open again and takes a plank, the unneeded one stays crossed out. Take the book out: your hand-closed slots are closed again as before.
+- [x] Fill a Crafter with a mix first (a plank, a cobblestone, some dirt in slots the stick recipe leaves empty), then put the stick book in: the plank in a plank cell stays, everything else goes back to your inventory, so nothing hides under a crossed-out slot.
+- [ ] Hand-closed slot, then the book: close a slot the stick recipe needs by hand, put the stick book in (it opens), put a plank in it, then take the book out. The slot is closed again and the plank goes back to your inventory (or drops at your feet), not left under the crossed-out slot.
+- [x] Swap one signed book for a different one while the Crafter holds items: the items the new book does not allow come back to you, the others stay. With a full inventory, the returned items drop at your feet.
+- [x] Put a banned book in a loaded Crafter: every item comes back to you.
+- [x] In-between recipes stay hidden: with a book for a recipe that passes through a smaller one (for example iron ingots side by side for a heavy weighted pressure plate: 1 iron ingot alone is nuggets in vanilla), filling the grid one item at a time never shows the smaller recipe's result in the result slot. Only the full layout shows the book's result. Also try the stick book: 1 plank alone (a button in vanilla) shows nothing.
+- [x] Break the rule on purpose: put a named plank into a plain plank cell, by hand or with a hopper. It is refused both ways.
+- [x] Power the Crafter with the right 2 planks: it crafts sticks as usual. With a plank missing, it crafts nothing (no stick, the usual failed-craft click and smoke). With the right planks plus a stray item in a closed cell (put it in before the book), it crafts nothing.
+- [x] The vanilla firework case: a book for a rocket with 2 gunpowder crafts only with exactly that, not with 1 or 3.
+- [x] A book signed with an enchanted bow only accepts a bow with exactly the same enchantments: another bow, an unenchanted bow or a bow with Power II is refused, and the enchanted dispenser crafts with the right one.
+- [x] A comparator on the Crafter with the stick book in reads 9 when both planks are in, and less with fewer (closed cells count as full, as with disabled slots). With no book it reads as vanilla.
+- [x] A hopper above the Crafter fills only the plank cells with planks and ignores the closed cells. A hopper with a mix of items puts in only the right ones.
+- [x] Banned recipe: with the `forbid_sticks` pack enabled, a Crafter holding the stick book has every slot crossed out and crafts nothing. Disabling the pack brings it back.
+- [x] Quit and reload the world with the book in a Crafter: the book, the cross-outs and the filters are back, and the Crafter's own disabled slots are the ones you set (not the book's).
+- [x] Two players: one sees the other's book go in and out, with the cross-outs updating while both have it open.
+- [x] Grindstone refund: wipe an ORIGINAL book (a freshly signed one): taking the blank book gives you back the signed items exactly (a named plank keeps its name, an enchanted bow its enchantments), also with shift-click. Nothing is duplicated: the book is blank and the items come back once.
+- [x] Grindstone, copy: wipe a COPY: you get the blank book and nothing else. The original, if you kept it, is untouched.
+- [x] Grindstone, full inventory: with a full inventory the returned items drop at your feet.
+- [x] With `"wipe_refunds_original": false` in a datapack's `rules.json` and `/reload`, wiping an original returns nothing.
+
+## Ghost items (step 7)
+Set up: a Crafter with the stick book (2 planks in a column) in the book slot, and later the enchanted dispenser book.
+- [x] Empty recipe cells: the 2 plank cells each show a faint plank (washed out, clearly different from a real item). The 7 closed cells show only the crossed-out icon, no ghost.
+- [x] A real item hides its ghost: put a plank in a cell and the ghost goes, the real plank looks normal. Take it out and the ghost comes back.
+- [x] The ghost is faint enough to tell apart: put a real plank in one cell and compare it with the ghost in the other.
+- [x] Hover: hovering a ghost shows the item's tooltip (for the enchanted dispenser book: the bow with its enchantments; for a named plank, its name). Hovering with an item in the cursor shows no ghost tooltip.
+- [x] Exact items: a book signed with a named or enchanted item shows that item as the ghost, with its glint.
+- [x] No book, a blank book never goes in, and a banned book (with the `forbid_sticks` pack) shows no ghosts.
+- [x] Taking the book out removes all ghosts at once; putting it back brings them back.
+- [x] Style: a resource pack with `"ghost_alpha": 40` makes the ghosts stronger, `"ghost_alpha": 220` makes them fainter, and `"ghost_color": "#FF5555"` tints them (F3+T to reload). The config's `ghostColor` wins over the pack.
+- [x] Items in the book slot and in the result slot never get a ghost, and the ghosts line up with the shifted grid.
 
 ## Removal
 - [x] Put the book in a chest, quit, remove the mod, load the world: it loads like vanilla, with a log warning about the unknown item only. The book is gone, and the chest and everything else in it are untouched.
 - [x] Put the mod back: the lost book does not return (accepted; see docs/PLAN.md).
+
+## Settings screen (Mod Menu)
+Mod Menu 21.0.2 (the 26.3 release) loads in the dev client.
+- [x] Without Mod Menu installed the mod loads and works as before (no error about a missing class).
+- [x] With Mod Menu, the mod shows its icon (a closed burgundy hardcover book, drawn in 3D with its spine and page edges, with a gold frame and an empty 3x3 grid on the cover) and has a settings button that opens the screen: a header with the title, a scrolling list in two sections (Book colours, Crafter ghost items) on the vanilla list background, and Reset all and Done in the footer. Each setting sits on a single row (name on the left; input box, swatch and value on the right), its description is grey text right under the row (no hover needed), and the list scrolls on small windows or large GUI scales.
+- [x] Every box starts filled with the value in use: the saved one, else the resource pack's, else the built-in default (for example `#7A4A0A` for the heading, `128` for the fade). A swatch and the hex show beside each colour; a value equal to the default is grey, a changed one is green; typing a colour (`#FF5555` or `gold`) updates the swatch live; text that is not a colour shows "Not valid".
+- [x] The ghost fade box takes 0 to 255; other text shows "Not valid".
+- [x] Done saves only what differs from the default: `config/crafter_recipe.json` appears with just the keys you changed, and the new colours show at once (tooltips, the book page, the ghost items) without F3+T. Change a value back to its default and it disappears from the file, so the file never freezes the pack's look.
+- [x] Reset all puts every box back to its default; Done then leaves an empty `{}` file and the pack's look is back.
+- [x] The saved file wins over a resource pack's `style.json`, and a hand-written file is read into the boxes when the screen opens.
+- [x] Resizing the window keeps what was typed.

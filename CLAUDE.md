@@ -1,14 +1,14 @@
-# Crafter Recipe Book
+# Crafter Recipe
 
 Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recipe:recipe_book`, GitHub `atjay-mc/crafter-recipe`; the local folder is still `recipe_box` until the author renames it) for Minecraft 26.3. Adds a **Crafter Recipe Book** item holding one signed 3x3 recipe; put in a Crafter, it locks each slot to the item the recipe needs there, shows ghost items, and the Crafter only crafts that recipe.
 
-**Status: early.** The book is done (steps 1 to 3: item, recipe, book screen with signing, copying, lectern and bookshelf support). The Crafter behaviour (steps 4 to 7) is not built yet. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
+**Status: early.** The book is done (steps 1 to 3: item, recipe, book screen with signing, copying, lectern and bookshelf support). Steps 4 and 5 (the Crafter's own book slot, saved and dropped on break; the exact per-cell filtering and the exact-layout craft check) are written and await lint, tests and the client check; step 6 (items the book does not allow go back to the player when a book is put in; written, same wait) and step 7 (the faint ghost items in the Crafter's empty recipe slots) is written too. The design, decisions, behaviour spec, build order and open questions are in [docs/PLAN.md](docs/PLAN.md). Read it before working, and don't re-decide anything it already settles. Update it when a decision changes or a build step is done.
 
 ## Where things are
 
-- `src/main/java/dev/crafterrecipe/CrafterRecipeBook.java`: entrypoint (`CrafterRecipeBookItems` registers the item, `CrafterRecipeBookData` stores the recipe in `custom_data`). `src/client/java/dev/crafterrecipe/client/CrafterRecipeBookClient.java`: client entrypoint.
+- `src/main/java/dev/crafterrecipe/CrafterRecipeBook.java`: entrypoint (`CrafterRecipeBookItems` registers the item, `CrafterRecipeBookData` stores the recipe in `custom_data`). `src/client/java/dev/crafterrecipe/client/CrafterRecipeBookClient.java`: client entrypoint (`CrafterRecipeBookModMenu` and `CrafterRecipeBookConfigScreen`: the optional Mod Menu settings screen for the per-player config; Mod Menu 21.0.2 is the 26.3 release).
 - `RecipeBookCloningRecipe` (registered by `CrafterRecipeBookRecipes`, type `crafter_recipe:recipe_book_cloning` in `data/crafter_recipe/recipe/`): copying a signed book with one blank recipe book.
-- `src/main/resources/crafter_recipe.mixins.json`: common mixin config in `dev.crafterrecipe.mixin` (`LecternBlockEntityMixin`: a lectern counts the book as a book, or its menu closes at once). `src/client/resources/crafter_recipe.client.mixins.json`: client mixins in `dev.crafterrecipe.client.mixin` (`BookAccessMixin`, `BookViewScreenMixin`: they make a lectern show the book's recipe page).
+- `src/main/resources/crafter_recipe.mixins.json`: common mixin config in `dev.crafterrecipe.mixin` (`LecternBlockEntityMixin`: a lectern counts the book as a book, or its menu closes at once; the grindstone mixins wipe a signed book; `CrafterBlockEntityMixin` (the book field, via `CrafterBookHolder`, its NBT save and load), `CrafterMenuMixin` (the extra slot, `CrafterBookSlot`, index 46, and its shift-click) and `BlockEntityMixin` (drops the book when the Crafter is broken) are step 4). `src/client/resources/crafter_recipe.client.mixins.json`: client mixins in `dev.crafterrecipe.client.mixin` (`BookAccessMixin`, `BookViewScreenMixin`: they make a lectern show the book's recipe page; `CrafterScreenMixin` draws the book slot's frame).
 - `src/gametest/java/dev/crafterrecipe/test/CrafterRecipeBookGameTests.java`: game tests.
 - `scripts/`, `.github/workflows/`, `package.json`, `CHANGELOG.md`: copied from the `slot_control` template. They behave the same way, except `scripts/release.mjs`: the first release waits for the first feat/fix/perf/revert commit, so the scaffold `chore:` commit releases nothing.
 - Reference code for Crafter mixins: `../slot_control/src/main/java/dev/slotcontrol/mixin/` (`CrafterLockMixin`, `CrafterReferenceMixin`). Read them before writing new ones, and don't edit slot_control from here.
@@ -21,7 +21,7 @@ Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recip
 - **Follow the build order in `docs/PLAN.md`.** Say which step a change belongs to. If a request skips a step or contradicts a decision, say so and ask.
 - **Minecraft version and branch:** read `gradle.properties` and the memory notes for the current target. Don't move it to another Minecraft version or branch unless asked.
 - **Tests:** add or update a game test for new logic. Client behaviour goes in a `docs/CLIENT_CHECKLIST.md` (create it when there is something to check, in the same format as slot_control's); never tick items. Tests are not run by Claude (see workspace rules).
-- **Docs:** the README is still a stub. Update it as features land, and add `docs/DEVELOPMENT.md` (copy slot_control's, edited) when the mod has real behaviour.
+- **Docs:** the README is a short overview; every feature and rule is described in [docs/FEATURES.md](docs/FEATURES.md), which you update with every change to behaviour, rules or customizing. Add `docs/DEVELOPMENT.md` (copy slot_control's, edited) when the mod has real behaviour.
 
 ## Style
 

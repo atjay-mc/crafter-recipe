@@ -136,3 +136,15 @@ Mod Menu 21.0.2 (the 26.3 release) loads in the dev client.
 - [x] Reset all puts every box back to its default; Done then leaves an empty `{}` file and the pack's look is back.
 - [x] The saved file wins over a resource pack's `style.json`, and a hand-written file is read into the boxes when the screen opens.
 - [x] Resizing the window keeps what was typed.
+
+## Books in the world (loot)
+Needs a new world (or newly generated chunks). Handy: `/locate structure minecraft:mineshaft`, `/locate structure minecraft:village_plains`, `/give @s crafter_recipe:recipe_book`. To see books quickly, set the chances to 1.0 in a datapack (`chests/mineshaft_books.json` and `chests/village_books.json`, `"chance": 1.0`) and generate new chunks.
+- [x] With the chance at 1.0, mineshaft chests and chest minecarts hold a book now and then (open several). With the default chances (5% and 3%) books are rare, like music discs.
+- [x] With the chance at 1.0 in `chests/village_books.json`, the chests in village houses (armorer, temple, a plain house) hold a book now and then; with the default 3% they are rare.
+- [x] A found book's tooltip shows "Recipe Book (Original)" and "Makes N× item" but no "By" line; it works in a Crafter like any signed book.
+- [x] Wiping a found book in a grindstone gives a blank book and the items it holds (for example a hopper book gives 5 iron ingots and a chest; the rocket book gives 3 gunpowder and a paper). A copy made from it first refunds nothing, and the original still refunds once.
+- [x] The rocket book, in a Crafter with the three gunpowder and the paper in their cells, crafts 3 firework rockets that fly longest (flight duration 3).
+- [x] Reloading the world does not add more books.
+- [x] Turn a place off with `"chance": 0.0` in a datapack and `/reload`: new chests there get no books.
+- [x] Change one entry's `"recipe"` in `books/found.json` to another crafting recipe id (or a bad one): the new recipe appears, a bad id gives nothing and the log says why.
+

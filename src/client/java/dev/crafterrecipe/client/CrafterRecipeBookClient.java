@@ -22,11 +22,11 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 		// As a written book does: "By <player>", then "Original", "Copy of original" or "Copy of a copy", in grey. A blank book has neither line.
 		// (Item.appendHoverText is deprecated in 26.3, and the build fails on warnings; this is the event Fabric offers instead.)
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-			if (stack.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) return;
+			if (!CrafterRecipeBookData.isSigned(stack)) return;
 			var data = stack.get(DataComponents.CUSTOM_DATA);
+			// A book found in the world (loot) has no signer, so the "By" line is only there when a player signed it.
 			String author = CrafterRecipeBookData.readAuthor(data);
-			if (author.isEmpty()) return;
-			lines.add(Component.translatable("crafter_recipe.by_author", author).withStyle(ChatFormatting.GRAY));
+			if (!author.isEmpty()) lines.add(Component.translatable("crafter_recipe.by_author", author).withStyle(ChatFormatting.GRAY));
 			int generation = Math.min(CrafterRecipeBookData.readGeneration(data), 2);
 			lines.add(Component.translatable("crafter_recipe.generation." + generation).withStyle(ChatFormatting.GRAY));
 			// A recipe whose result was banned (data/crafter_recipe/tags/item/forbidden_results.json) after signing: the book keeps it, but it does nothing.

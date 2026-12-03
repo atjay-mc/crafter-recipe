@@ -3,6 +3,7 @@ package dev.crafterrecipe.test;
 import dev.crafterrecipe.CrafterBookHolder;
 import dev.crafterrecipe.CrafterBookSlot;
 import dev.crafterrecipe.CrafterRecipeBookData;
+import dev.crafterrecipe.CrafterRecipeBookLoot;
 import dev.crafterrecipe.CrafterRecipeBookItems;
 import com.google.gson.JsonObject;
 import dev.crafterrecipe.CrafterRecipeBookMenu;
@@ -11,6 +12,7 @@ import dev.crafterrecipe.RecipeBookCloningRecipe;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -43,7 +45,16 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
@@ -645,6 +656,101 @@ public class CrafterRecipeBookGameTests {
 		if (menu.sign(player, "")) throw new IllegalStateException("a signed book cannot be signed again");
 		menu.removed(player);
 		if (player.getInventory().countItem(Items.OAK_PLANKS) != 0) throw new IllegalStateException("closing a signed book must not give items");
+		helper.succeed();
+	}
+
+	/** Loot: a signed book is built from a crafting recipe's own layout (the hopper's chest sits in the middle cell), with no signer; or from an explicit layout. */
+	@GameTest
+	public void lootBookFollowsTheRecipe(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack book = CrafterRecipeBookLoot.bookFor(level, Identifier.withDefaultNamespace("hopper"), "", 1);
+		var data = book.get(DataComponents.CUSTOM_DATA);
+		if (!CrafterRecipeBookData.isSigned(book)) throw new IllegalStateException("the loot book should be signed");
+		if (!"minecraft:hopper".equals(CrafterRecipeBookData.readResult(data))) throw new IllegalStateException("the book should make a hopper");
+		if (CrafterRecipeBookData.readGeneration(data) != 1) throw new IllegalStateException("a found book is a copy, never an original");
+		if (!CrafterRecipeBookData.readAuthor(data).isEmpty()) throw new IllegalStateException("a found book has no signer");
+		if (!CrafterRecipeBookData.readStacks(data, level.registryAccess())[4].is(Items.CHEST)) throw new IllegalStateException("the hopper has its chest in the middle cell");
+		if (!CrafterRecipeBookLoot.bookFor(level, Identifier.withDefaultNamespace("no_such_recipe"), "", 1).isEmpty()) throw new IllegalStateException("an unknown recipe gives no book");
+
+		// A special recipe has no fixed layout, so its layout is given: three gunpowder and a paper make rockets, and wiping the original returns exactly those four items.
+		ItemStack rocket = CrafterRecipeBookLoot.bookForCells(level, List.of("minecraft:gunpowder", "minecraft:paper", "minecraft:gunpowder", "", "minecraft:gunpowder", "", "", "", ""), "", 0);
+		var rocketData = rocket.get(DataComponents.CUSTOM_DATA);
+		if (!"minecraft:firework_rocket".equals(CrafterRecipeBookData.readResult(rocketData))) throw new IllegalStateException("the cells should make firework rockets");
+		if (CrafterRecipeBookData.readResultCount(rocketData) != 3) throw new IllegalStateException("the rocket recipe makes 3");
+		int items = 0;
+		for (ItemStack stack : CrafterRecipeBookData.readStacks(rocketData, level.registryAccess())) if (!stack.isEmpty()) items++;
+		if (items != 4) throw new IllegalStateException("the rocket book holds 3 gunpowder and a paper, got " + items + " items");
+		if (!CrafterRecipeBookLoot.bookForCells(level, List.of("minecraft:stick", "", "", "", "", "", "", "", ""), "", 0).isEmpty()) throw new IllegalStateException("a layout no recipe matches gives no book");
+		helper.succeed();
+	}
+
+	/** One roll of a loot table. Take the random source from one {@code RandomSource.create(...)} and reuse it: seeds 0, 1, 2... give correlated first values and would not spread over the table. */
+	private static List<ItemStack> roll(ServerLevel level, ResourceKey<LootTable> key, RandomSource random, boolean chest) {
+		LootParams.Builder params = new LootParams.Builder(level);
+		if (chest) params.withParameter(LootContextParams.ORIGIN, Vec3.ZERO);
+		return level.getServer().reloadableRegistries().getLootTable(key).getRandomItems(params.create(chest ? LootContextParamSets.CHEST : LootContextParamSets.EMPTY), random);
+	}
+
+	private static ResourceKey<LootTable> lootKey(String path) {
+		return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("crafter_recipe", path));
+	}
+
+	/** Loot: the list of found books gives every one of its 19 recipes (a wrong recipe id would be missing), always as signed originals without a signer. */
+	@GameTest
+	public void foundBooksTableGivesEveryRecipe(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		HashSet<String> results = new HashSet<>();
+		RandomSource random = RandomSource.create(20261202L);
+		for (int i = 0; i < 4000; i++) {
+			for (ItemStack found : roll(level, lootKey("books/found"), random, false)) {
+				var data = found.get(DataComponents.CUSTOM_DATA);
+				if (!CrafterRecipeBookData.isSigned(found) || CrafterRecipeBookData.readGeneration(data) != 0 || !CrafterRecipeBookData.readAuthor(data).isEmpty()) {
+					throw new IllegalStateException("a found book must be a signed original without a signer, got signed=" + CrafterRecipeBookData.isSigned(found) + " generation=" + CrafterRecipeBookData.readGeneration(data)
+						+ " author=\"" + CrafterRecipeBookData.readAuthor(data) + "\" custom_data=" + data + " (roll " + i + ")");
+				}
+				results.add(CrafterRecipeBookData.readResult(data));
+			}
+		}
+		if (results.size() != 19) throw new IllegalStateException("expected books for 19 different results, got " + results.size() + ": " + results);
+		helper.succeed();
+	}
+
+	/** Loot: a mineshaft chest has a book about one time in twenty (the chance is in the loot table), and the vanilla mineshaft table now includes that pool. */
+	@GameTest
+	public void mineshaftLootHasRareBooks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int own = 0, vanilla = 0, rolls = 4000;
+		RandomSource random = RandomSource.create(20261203L);
+		for (int i = 0; i < rolls; i++) {
+			if (roll(level, lootKey("chests/mineshaft_books"), random, true).stream().anyMatch(CrafterRecipeBookData::isSigned)) own++;
+			if (roll(level, BuiltInLootTables.ABANDONED_MINESHAFT, random, true).stream().anyMatch(CrafterRecipeBookData::isSigned)) vanilla++;
+		}
+		if (own < rolls * 3 / 100 || own > rolls * 8 / 100) {
+			throw new IllegalStateException("the books should show up about 5% of the time, got " + own + " of " + rolls + "; table items: " + roll(level, lootKey("books/found"), random, false));
+		}
+		if (vanilla == 0) throw new IllegalStateException("the vanilla mineshaft table should include our book pool");
+		helper.succeed();
+	}
+
+	/** Loot: village house chests have a book about three times in a hundred, in the own table and in the vanilla tables of every house type. */
+	@GameTest
+	public void villageChestsHaveRareBooks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		RandomSource random = RandomSource.create(20261204L);
+		int own = 0, rolls = 4000;
+		for (int i = 0; i < rolls; i++) {
+			if (roll(level, lootKey("chests/village_books"), random, true).stream().anyMatch(CrafterRecipeBookData::isSigned)) own++;
+		}
+		if (own < rolls * 15 / 1000 || own > rolls * 5 / 100) {
+			throw new IllegalStateException("the books should show up about 3% of the time, got " + own + " of " + rolls);
+		}
+		for (var key : java.util.List.of(BuiltInLootTables.VILLAGE_ARMORER, BuiltInLootTables.VILLAGE_TEMPLE, BuiltInLootTables.VILLAGE_PLAINS_HOUSE, BuiltInLootTables.VILLAGE_DESERT_HOUSE)) {
+			int found = 0;
+			for (int i = 0; i < rolls * 2; i++) {
+				if (roll(level, key, random, true).stream().anyMatch(CrafterRecipeBookData::isSigned)) found++;
+			}
+			if (found == 0) throw new IllegalStateException("the vanilla table " + key.identifier() + " should include our book pool");
+		}
 		helper.succeed();
 	}
 }

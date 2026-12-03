@@ -9,6 +9,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
@@ -163,6 +164,23 @@ public final class CrafterRecipeBookData {
 	/** How many items the recipe makes (4 for planks), 0 if the book does not say (a blank book). Used for the tooltip. */
 	public static int readResultCount(@Nullable CustomData data) {
 		return bookTag(data).getIntOr(COUNT, 0);
+	}
+
+	/**
+	 * Turn {@code book} into a signed book for a recipe: store the layout (the exact items) and the result, name it ({@code title}, or "&lt;result&gt; RB" when blank),
+	 * give it the enchanted glow and record who signed it and its generation. The one place that signs, used by the book screen and by loot.
+	 * {@code stacks} are the nine cells (empty stacks for empty cells); {@code result} is what the recipe crafts.
+	 */
+	public static void sign(ItemStack book, ItemStack[] stacks, ItemStack result, String title, String author, int generation, HolderLookup.Provider registries) {
+		String[] cells = new String[SIZE];
+		for (int i = 0; i < SIZE; i++) cells[i] = stacks[i].isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(stacks[i].getItem()).toString();
+		write(book, cells, BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
+		// Items with a name, enchantments or other data are stored in full, so the recipe asks for exactly those items.
+		writeStacks(book, stacks, registries);
+		book.set(DataComponents.ITEM_NAME, title.isEmpty() ? Component.translatable("crafter_recipe.default_name", result.getHoverName()) : Component.literal(title));
+		book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+		writeSignature(book, author, generation);
+		writeResultCount(book, result.getCount());
 	}
 
 	/** Write how many items the recipe makes into the book's entry, which must already hold a recipe. */

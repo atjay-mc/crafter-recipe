@@ -24,7 +24,7 @@ Use a blank book. A screen opens on a book page with a 3x3 grid, an arrow and a 
 
 Using a signed book opens the same page, view-only: the recipe, the result and **Done**. Hover the book in the inventory for its tooltip:
 
-- **By <player>** and **Recipe Book (Original)**, **(Copy)** or **(Copy of copy)**.
+- **By <player>** (not for a book found in the world, which has no signer) and **Recipe Book (Original)**, **(Copy)** or **(Copy of copy)**.
 - **Makes N× item** (the count the recipe gave when signed).
 - A short lore paragraph for some results, if a language file provides one.
 - **Banned recipe** in red when the result is banned.
@@ -72,6 +72,22 @@ The Crafter's screen gains a slot for one signed book, in the left margin beside
 - When a book goes in (or is swapped), every item already in the Crafter that the book does not allow in its slot goes back to you (dropped at your feet if your inventory is full). Items that match stay.
 - When the book is taken out, items sitting in slots that are closed again (those you had closed by hand) also go back to you, so nothing stays hidden under a crossed-out slot.
 
+## Books in the world
+
+Signed books are generated into the world as loot:
+
+- **Mineshafts:** about **5%** of the loot rolls of mineshaft chests and chest minecarts add one book.
+- **Villages:** about **3%** of the loot rolls of the chests in village houses (armorer, toolsmith, temple, every house type and so on) add one book.
+
+They are rare, like music discs. Every found book is an **Original** with no signer, and its recipe is picked, by weight, from a list of 19 recipes that are useful for mass production and made of valuable materials: hopper, dispenser, dropper, piston, sticky piston, observer, comparator, powered, activator and detector rails, TNT, a firework rocket (three gunpowder and a paper, the rockets that fly longest), blast furnace, anvil, enchanting table (diamonds), diamond pickaxe, daylight detector, brewing stand and shulker box.
+
+A player who doesn't want a book's recipe can **wipe it in a grindstone**: as an Original it gives back the items it holds, exactly as listed (an anvil book gives iron blocks and ingots, an enchanting table book gives diamonds and obsidian). Copying the book first doesn't duplicate anything, because a copy refunds nothing.
+
+**Datapack:** the chances and the recipes are loot tables, so a datapack changes them:
+- `data/crafter_recipe/loot_table/books/found.json`: the weighted list. Each entry is a Crafter Recipe Book with the modifier `{"type": "crafter_recipe:set_recipe", ...}` (`"recipe"`: any crafting recipe id with a fixed layout, also from other mods; or `"cells"`: the nine items of the layout, `""` for an empty cell, which also works for special recipes such as the firework rocket; optional `"generation"` 0 (original, the default), 1 or 2; optional `"author"`).
+- `chests/mineshaft_books.json` and `chests/village_books.json`: the chance (a `random_chance` `condition` on the pool) of a book in each place. Set a chance to 0 to turn a place off.
+The book copies the recipe's own layout: a shaped recipe keeps its shape (centred in the grid), a shapeless one fills the cells in order, and each ingredient is the first item it accepts. A recipe id that does not exist, or a layout that matches no recipe, gives nothing and is logged (the entry's weight is still spent, so books appear a little less often). An ingredient that is a tag becomes the first item in the registry that fits (planks become oak planks): use `cells` to choose another.
+
 ## Server rules (datapack)
 
 `data/crafter_recipe/rules.json` (a datapack replaces the file; it is read on every `/reload`):
@@ -108,6 +124,5 @@ An optional `config/crafter_recipe.json` overrides the colours for one player: `
 
 ## Not included (yet)
 
-- Finding books in chests or loot (planned, to be designed).
 - A link to Slot Control (optional, planned).
 - Hoppers or dispensers inserting a book, and filling a crafting table's grid from the inventory (not planned for the first version).

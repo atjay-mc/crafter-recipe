@@ -1,0 +1,191 @@
+{
+	"type": "minecraft:empty",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 10,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:hopper"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 8,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:dispenser"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 8,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:dropper"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 8,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:piston"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 5,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:sticky_piston"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 7,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:observer"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 6,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:comparator"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 6,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:powered_rail"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 5,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:activator_rail"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 4,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:detector_rail"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 4,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:tnt"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 5,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:blast_furnace"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 3,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:anvil"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 3,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:enchanting_table"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 2,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:diamond_pickaxe"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 3,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:daylight_detector"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 3,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:brewing_stand"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 1,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"recipe": "minecraft:shulker_box"
+					}
+				},
+				{
+					"type": "minecraft:item",
+					"name": "crafter_recipe:recipe_book",
+					"weight": 6,
+					"modifier": {
+						"type": "crafter_recipe:set_recipe",
+						"cells": [
+							"minecraft:gunpowder",
+							"minecraft:paper",
+							"minecraft:gunpowder",
+							"",
+							"minecraft:gunpowder",
+							"",
+							"",
+							"",
+							""
+						]
+					}
+				}
+			]
+		}
+	]
+}

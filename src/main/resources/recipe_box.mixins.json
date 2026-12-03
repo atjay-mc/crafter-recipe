@@ -1,7 +1,0 @@
-{
-	"required": true,
-	"package": "dev.recipebox.mixin",
-	"compatibilityLevel": "JAVA_25",
-	"mixins": [],
-	"injectors": { "defaultRequire": 1 }
-}

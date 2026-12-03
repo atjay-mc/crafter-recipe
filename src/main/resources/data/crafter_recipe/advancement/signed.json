@@ -1,0 +1,27 @@
+{
+	"parent": "minecraft:story/root",
+	"display": {
+		"icon": { "id": "crafter_recipe:recipe_book" },
+		"title": { "translate": "advancements.crafter_recipe.signed.title" },
+		"description": { "translate": "advancements.crafter_recipe.signed.description" },
+		"frame": "task",
+		"show_toast": true,
+		"announce_to_chat": true
+	},
+	"criteria": {
+		"signed": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "crafter_recipe:recipe_book",
+						"predicates": {
+							"minecraft:custom_data": "{crafter_recipe:{generation:0}}"
+						}
+					}
+				]
+			}
+		}
+	},
+	"requirements": [["signed"]]
+}

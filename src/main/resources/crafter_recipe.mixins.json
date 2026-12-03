@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "dev.crafterrecipe.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"BlockEntityMixin",
+		"CrafterBlockEntityMixin",
+		"CrafterBlockMixin",
+		"CrafterMenuMixin",
+		"CrafterSlotMixin",
+		"GrindstoneInputSlotMixin",
+		"GrindstoneMenuMixin",
+		"GrindstoneResultSlotMixin",
+		"LecternBlockEntityMixin"
+	],
+	"injectors": { "defaultRequire": 1 }
+}

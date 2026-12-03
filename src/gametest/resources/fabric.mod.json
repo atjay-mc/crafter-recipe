@@ -1,15 +1,15 @@
 {
 	"schemaVersion": 1,
-	"id": "recipe_box_test",
+	"id": "crafter_recipe_test",
 	"version": "1.0.0",
-	"name": "Recipe Box tests",
+	"name": "Crafter Recipe tests",
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"dev.recipebox.test.RecipeBoxGameTests"
+			"dev.crafterrecipe.test.CrafterRecipeBookGameTests"
 		]
 	},
 	"depends": {
-		"recipe_box": "*"
+		"crafter_recipe": "*"
 	}
 }

@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:writable_book",
+		"minecraft:crafting_table",
+		"minecraft:amethyst_shard"
+	],
+	"result": {
+		"id": "crafter_recipe:recipe_book",
+		"count": 1
+	}
+}

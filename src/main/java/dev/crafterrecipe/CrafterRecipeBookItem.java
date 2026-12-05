@@ -1,5 +1,7 @@
 package dev.crafterrecipe;
 
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -8,13 +10,26 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /** The Crafter Recipe Book. Using it opens its menu: editable when blank, a read-only view once signed. (Its tooltip lines are added on the client, in CrafterRecipeBookClient.) */
 public class CrafterRecipeBookItem extends Item {
+	/** Whether hovering a signed book shows its recipe. The player's setting: the client replaces this, and a server never asks. */
+	public static BooleanSupplier previewEnabled = () -> true;
+
+	/** The recipe picture under a signed book's tooltip; drawn by the client. */
+	public record Preview(ItemStack book) implements TooltipComponent {}
+
 	public CrafterRecipeBookItem(Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return previewEnabled.getAsBoolean() && CrafterRecipeBookData.isSigned(stack) ? Optional.of(new Preview(stack)) : Optional.empty();
 	}
 
 	@Override

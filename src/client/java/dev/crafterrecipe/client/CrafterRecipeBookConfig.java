@@ -1,12 +1,14 @@
 package dev.crafterrecipe.client;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.crafterrecipe.CrafterRecipeBook;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -21,7 +23,25 @@ public final class CrafterRecipeBookConfig {
 	/** The ghost strength key (0 to 255; the higher, the fainter). */
 	public static final String ALPHA_KEY = "ghostAlpha";
 
+	/** Whether hovering a signed book shows its recipe (true unless set to false). */
+	public static final String PREVIEW_KEY = "recipePreview";
+
 	private static JsonObject overrides = new JsonObject();
+	/** True if the file exists but could not be read at startup. */
+	private static boolean unreadable;
+
+	public static boolean preview() {
+		JsonElement element = overrides.get(PREVIEW_KEY);
+		return element == null || !element.isJsonPrimitive() || element.getAsBoolean();
+	}
+
+	/** Switch the recipe preview and save the config, keeping the other keys. */
+	public static void setPreview(boolean on) {
+		JsonObject values = overrides.deepCopy();
+		if (on) values.remove(PREVIEW_KEY);
+		else values.addProperty(PREVIEW_KEY, false);
+		save(values);
+	}
 
 	private CrafterRecipeBookConfig() {}
 
@@ -37,6 +57,7 @@ public final class CrafterRecipeBookConfig {
 		try {
 			overrides = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
 		} catch (IOException | RuntimeException e) {
+			unreadable = true;
 			CrafterRecipeBook.LOGGER.warn("Could not read {}, ignoring it", path, e);
 		}
 	}
@@ -50,6 +71,10 @@ public final class CrafterRecipeBookConfig {
 		Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE);
 		overrides = values;
 		try {
+			if (unreadable) { // the player's hand-written file is about to be replaced: keep a copy to fix
+				Files.copy(path, path.resolveSibling(FILE + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+				unreadable = false;
+			}
 			Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(values) + "\n");
 		} catch (IOException e) {
 			CrafterRecipeBook.LOGGER.warn("Could not write {}", path, e);

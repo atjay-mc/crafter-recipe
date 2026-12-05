@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -41,8 +42,10 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 	private final int[] rowY = new int[boxes.length]; // top of each setting, in content coordinates (scroll 0)
 	/** The default of each setting (the pack's value, else the built-in one), as RGB or the fade number. */
 	private final int[] defaults = new int[boxes.length];
-	private int colourHeadY, ghostHeadY, boxX, x, w;
+	private int previewY, colourHeadY, ghostHeadY, boxX, x, w;
 	private Button done, reset;
+	private CycleButton<Boolean> previewButton;
+	private boolean preview = CrafterRecipeBookConfig.preview();
 
 	private double scroll;
 	private int maxScroll;
@@ -68,6 +71,9 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		JsonObject saved = CrafterRecipeBookConfig.overrides();
 
 		int y = HEADER + 10;
+		previewY = y;
+		previewButton = addWidget(CycleButton.onOffBuilder(preview).displayOnlyValue().create(boxX, y, 100, BUTTON_H, Component.translatable("crafter_recipe.config.preview"), (b, on) -> preview = on));
+		y += BUTTON_H + 2 + font.split(Component.translatable("crafter_recipe.config.preview.desc"), w).size() * LINE + ROW_GAP;
 		colourHeadY = y;
 		y += SECTION_H;
 		for (int i = 0; i < boxes.length; i++) {
@@ -96,11 +102,13 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		int footerY = height - FOOTER + (FOOTER - BUTTON_H) / 2;
 		reset = addRenderableWidget(Button.builder(Component.translatable("crafter_recipe.config.reset"), b -> {
 			for (int i = 0; i < boxes.length; i++) boxes[i].setValue(text(i, defaults[i]));
+			previewButton.setValue(preview = true);
 		}).bounds(width / 2 - 102, footerY, 100, BUTTON_H).build());
 		done = addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 + 2, footerY, 100, BUTTON_H).build());
 	}
 
 	private void applyScroll() {
+		previewButton.setY(sy(previewY));
 		for (int i = 0; i < boxes.length; i++) boxes[i].setY(sy(rowY[i]));
 	}
 
@@ -171,6 +179,9 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 
 		// The scrolling middle, clipped to the band between the header and the footer.
 		g.enableScissor(0, HEADER, width, height - FOOTER);
+		g.text(font, Component.translatable("crafter_recipe.config.preview"), x, sy(previewY) + 6, LABEL);
+		wrapped(g, Component.translatable("crafter_recipe.config.preview.desc"), x, sy(previewY) + BUTTON_H + 2, w, DETAIL);
+		previewButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		section(g, "colours", colourHeadY);
 		section(g, "ghost", ghostHeadY);
 		for (int i = 0; i < boxes.length; i++) {
@@ -225,6 +236,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 			if (isAlpha(i)) values.addProperty(keyOf(i), value);
 			else values.addProperty(keyOf(i), text);
 		}
+		if (!preview) values.addProperty(CrafterRecipeBookConfig.PREVIEW_KEY, false);
 		CrafterRecipeBookConfig.save(values);
 		CrafterRecipeBookStyle.reapply();
 	}

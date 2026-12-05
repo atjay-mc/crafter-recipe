@@ -131,6 +131,11 @@ Set up: a Crafter with the stick book (2 planks in a column) in the book slot, a
 - [x] Style: a resource pack with `"ghost_alpha": 40` makes the ghosts stronger, `"ghost_alpha": 220` makes them fainter, and `"ghost_color": "#FF5555"` tints them (F3+T to reload). The config's `ghostColor` wins over the pack.
 - [x] Items in the book slot and in the result slot never get a ghost, and the ghosts line up with the shifted grid.
 
+## Recipe preview on hover
+- [x] Hovering a signed book (inventory, Crafter slot, creative) shows the 3x3 recipe, an arrow and the result with its count; a named or enchanted ingredient looks so. A blank book shows no picture.
+- [x] `/crafterrecipe preview off` hides it at once and says so; `on` brings it back; the choice survives a restart.
+- [x] Mod Menu: the "Recipe preview" row at the top switches it, matches what the command set, and Reset all turns it on.
+
 ## Removal
 - [x] Put the book in a chest, quit, remove the mod, load the world: it loads like vanilla, with a log warning about the unknown item only. The book is gone, and the chest and everything else in it are untouched.
 - [x] Put the mod back: the lost book does not return (accepted; see docs/PLAN.md).

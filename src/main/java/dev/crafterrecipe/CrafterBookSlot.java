@@ -63,7 +63,9 @@ public class CrafterBookSlot extends Slot {
 			// that was put in while the book had opened that slot must leave too, or it would sit under a crossed-out slot.
 			boolean stays = withBook ? accepts(cell, have) : !(crafter instanceof CrafterBlockEntity block && block.isSlotDisabled(cell));
 			if (stays) continue;
-			crafter.setItem(cell, ItemStack.EMPTY);
+			// Not setItem: vanilla's reopens a closed slot before writing to it, which would lose the player's closed state.
+			crafter.removeItemNoUpdate(cell);
+			crafter.setChanged();
 			player.getInventory().placeItemBackInInventory(have, Prediction.SERVER_ONLY);
 		}
 	}

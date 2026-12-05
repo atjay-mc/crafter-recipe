@@ -263,6 +263,7 @@ public class CrafterRecipeBookGameTests {
 		crafter.setItem(1, new ItemStack(Items.OAK_PLANKS));
 		book.set(ItemStack.EMPTY); // the book comes out: cell 1 is closed again
 		if (!crafter.getItem(1).isEmpty()) throw new IllegalStateException("the plank should have left the closed slot");
+		if (!crafter.isSlotDisabled(1)) throw new IllegalStateException("returning the item must leave the slot closed");
 		if (!player.getInventory().contains(new ItemStack(Items.OAK_PLANKS))) throw new IllegalStateException("the plank should be in the player's inventory");
 		helper.succeed();
 	}
@@ -333,6 +334,14 @@ public class CrafterRecipeBookGameTests {
 		if (!crafter.canPlaceItem(1, plank)) throw new IllegalStateException("a hopper should fill a hand-closed cell the book needs");
 		crafter.setItem(1, plank.copy());
 		if (!crafter.canPlaceItem(1, plank)) throw new IllegalStateException("the empty stick cell must not stop more planks");
+		helper.succeed();
+	}
+
+	/** A signed book offers a recipe preview for its tooltip; a blank one does not. */
+	@GameTest
+	public void onlySignedBooksHaveAPreview(GameTestHelper helper) {
+		if (signedBook(0).getTooltipImage().isEmpty()) throw new IllegalStateException("a signed book should have a recipe preview");
+		if (new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK).getTooltipImage().isPresent()) throw new IllegalStateException("a blank book has nothing to preview");
 		helper.succeed();
 	}
 

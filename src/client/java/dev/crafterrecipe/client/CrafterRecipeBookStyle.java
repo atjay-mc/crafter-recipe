@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * <pre>
  * { "heading_color": "#7A4A0A", "heading_bold": true, "heading_font": "minecraft:default", "ornament": true,
  *   "ornament_color": "#B07A1E", "banned_color": "#AA0000", "makes_color": "#FFAA00", "lore_color": "#AA00AA",
- *   "ghost_color": "#8B8B8B", "ghost_alpha": 128, "blocked_color": "#8B2A2A", "blocked_alpha": 40 }
+ *   "generation_color": "#5555FF", "ghost_color": "#8B8B8B", "ghost_alpha": 128, "blocked_color": "#8B2A2A", "blocked_alpha": 40 }
  * </pre>
  * Colours are "#RRGGBB" or a name such as "gold". "heading_font" is the id of any font (a pack can add its own in assets/&lt;namespace&gt;/font/).
  * A missing key or a bad value (logged) keeps the built-in value. Only looks live here: the layout and the behaviour stay in code.
@@ -37,6 +37,8 @@ public final class CrafterRecipeBookStyle {
 		BANNED("banned_color", "bannedColor", 0xAA0000),
 		MAKES("makes_color", "makesColor", 0xFFAA00),
 		LORE("lore_color", "loreColor", 0xAA00AA),
+		/** The "Recipe Book (Original / Copy)" line in the tooltip: vanilla's blue. */
+		GENERATION("generation_color", "generationColor", 0x5555FF),
 		/** The fill of an open slot the recipe leaves empty. */
 		BLOCKED("blocked_color", "blockedColor", 0x8B2A2A),
 		/** The overlay drawn over the faint placeholder items in the Crafter. Last, so its fade box follows it in the settings screen. */

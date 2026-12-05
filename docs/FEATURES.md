@@ -111,9 +111,13 @@ A bad value is logged and the default is used.
 
 The file is read on every resource reload (F3+T).
 
+## Recipe preview
+
+Hovering a signed book shows its recipe in the tooltip: the 3x3 grid, an arrow, and the result with how many it makes. Switch it off or on with **Recipe preview** at the top of the Mod Menu settings, or with `/crafterrecipe preview off` and `on`. A resource pack restyles it through vanilla's `container/slot` and `container/villager/trade_arrow` sprites.
+
 ## Per-player settings
 
-An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `ghostColor`, `blockedColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
+An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `generationColor` (the "Original / Copy" line, blue by default; `generation_color` in a pack), `ghostColor`, `blockedColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
 
 ## Compatibility
 

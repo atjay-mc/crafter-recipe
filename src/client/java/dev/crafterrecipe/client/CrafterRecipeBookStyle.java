@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * <pre>
  * { "heading_color": "#7A4A0A", "heading_bold": true, "heading_font": "minecraft:default", "ornament": true,
  *   "ornament_color": "#B07A1E", "banned_color": "#AA0000", "makes_color": "#FFAA00", "lore_color": "#AA00AA",
- *   "ghost_color": "#8B8B8B", "ghost_alpha": 128 }
+ *   "ghost_color": "#8B8B8B", "ghost_alpha": 128, "blocked_color": "#8B2A2A", "blocked_alpha": 40 }
  * </pre>
  * Colours are "#RRGGBB" or a name such as "gold". "heading_font" is the id of any font (a pack can add its own in assets/&lt;namespace&gt;/font/).
  * A missing key or a bad value (logged) keeps the built-in value. Only looks live here: the layout and the behaviour stay in code.
@@ -26,7 +26,7 @@ public final class CrafterRecipeBookStyle {
 	private static final Identifier FILE = Identifier.fromNamespaceAndPath(CrafterRecipeBook.MOD_ID, "style.json");
 	/** Colours are stored as RGB; this makes one opaque for drawing. */
 	public static final int OPAQUE = 0xFF000000;
-	private static final int GHOST_ALPHA = 128;
+	private static final int GHOST_ALPHA = 128, BLOCKED_ALPHA = 40;
 	/** How the player's config file is named in the log. */
 	private static final String CONFIG_SOURCE = "config/crafter_recipe.json";
 
@@ -37,7 +37,9 @@ public final class CrafterRecipeBookStyle {
 		BANNED("banned_color", "bannedColor", 0xAA0000),
 		MAKES("makes_color", "makesColor", 0xFFAA00),
 		LORE("lore_color", "loreColor", 0xAA00AA),
-		/** The overlay drawn over the faint placeholder items in the Crafter. */
+		/** The fill of an open slot the recipe leaves empty. */
+		BLOCKED("blocked_color", "blockedColor", 0x8B2A2A),
+		/** The overlay drawn over the faint placeholder items in the Crafter. Last, so its fade box follows it in the settings screen. */
 		GHOST("ghost_color", "ghostColor", 0x8B8B8B);
 
 		private final String packKey;
@@ -66,6 +68,8 @@ public final class CrafterRecipeBookStyle {
 
 	/** The strength (0 to 255) of the overlay over a ghost item. */
 	private static volatile int ghostAlpha = GHOST_ALPHA;
+	/** The strength (0 to 255) of the fill over a blocked slot. */
+	private static volatile int blockedAlpha = BLOCKED_ALPHA;
 	/** The last style.json read, kept so the settings screen can apply a changed config without a resource reload. */
 	private static volatile JsonObject lastPack = new JsonObject();
 	private static volatile boolean headingBold = true, ornament = true;
@@ -76,6 +80,11 @@ public final class CrafterRecipeBookStyle {
 	/** The overlay drawn over a ghost item, as ARGB: the higher the alpha, the fainter the item. */
 	public static int ghostOverlay() {
 		return ghostAlpha << 24 | Colour.GHOST.rgb();
+	}
+
+	/** The fill of a blocked slot, as ARGB. */
+	public static int blockedOverlay() {
+		return blockedAlpha << 24 | Colour.BLOCKED.rgb();
 	}
 
 	public static boolean headingBold() {
@@ -101,6 +110,7 @@ public final class CrafterRecipeBookStyle {
 			colour.value = own != null ? own : colour.fromPack(pack);
 		}
 		ghostAlpha = JsonSettings.intIn(config, CrafterRecipeBookConfig.ALPHA_KEY, packAlpha(pack), 0, 255, CONFIG_SOURCE);
+		blockedAlpha = JsonSettings.intIn(pack, "blocked_alpha", BLOCKED_ALPHA, 0, 255, FILE);
 		headingBold = JsonSettings.boolIn(pack, "heading_bold", true, FILE);
 		ornament = JsonSettings.boolIn(pack, "ornament", true, FILE);
 		headingFont = font(pack, "heading_font");

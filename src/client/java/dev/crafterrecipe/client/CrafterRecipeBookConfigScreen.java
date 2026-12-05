@@ -31,8 +31,8 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 	private static final Identifier INWORLD_FOOTER_SEPARATOR = Identifier.withDefaultNamespace("textures/gui/inworld_footer_separator.png");
 	private static final int LABEL = 0xFFFFFFFF, DETAIL = 0xFFB0B0B0, GOOD = 0xFF55FF55, BAD = 0xFFFF5555, SECTION = 0xFFFFD060;
 	private static final int LINE = 10, HEADER = 32, FOOTER = 36, BUTTON_H = 20, SWATCH = 20, SECTION_H = 18, ROW_GAP = 10, SCROLL_STEP = 14;
-	/** Settings that are colours come first; the last one is the ghost fade (a number). The ghost section starts at the ghost colour. */
-	private static final int GHOST_SECTION_START = CrafterRecipeBookStyle.Colour.GHOST.ordinal();
+	/** Settings that are colours come first; the last one is the ghost fade (a number). The Crafter section starts at the blocked slot colour. */
+	private static final int GHOST_SECTION_START = CrafterRecipeBookStyle.Colour.BLOCKED.ordinal();
 
 	private final Screen parent;
 	/** One box per config key: the colours first, then the ghost fade. The boxes in the middle scroll, so we draw them, clipped to the band between header and footer. */

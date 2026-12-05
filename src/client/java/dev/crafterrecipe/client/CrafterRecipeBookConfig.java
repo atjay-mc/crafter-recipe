@@ -12,7 +12,7 @@ import net.fabricmc.loader.api.FabricLoader;
 /**
  * An optional per-player override of the book's looks, read at startup from {@code config/crafter_recipe.json}. Write it yourself with only the values you
  * want to change, for example {@code {"makesColor": "aqua"}}, or use the settings screen (Mod Menu), which saves it. Keys: headingColor, ornamentColor,
- * bannedColor, makesColor, loreColor, ghostColor (each a hex colour such as "#FFAA00" or a name such as "gold") and ghostAlpha (0 to 255). What is set here wins
+ * bannedColor, makesColor, loreColor, blockedColor, ghostColor (each a hex colour such as "#FFAA00" or a name such as "gold") and ghostAlpha (0 to 255). What is set here wins
  * over the resource pack's {@code style.json} (see {@link CrafterRecipeBookStyle}), which wins over the built-in look. A bad value is logged and ignored.
  */
 public final class CrafterRecipeBookConfig {
@@ -42,13 +42,13 @@ public final class CrafterRecipeBookConfig {
 	}
 
 	/**
-	 * Save {@code values} as the config file (only the keys set; the settings screen calls this) and use them from now on. Nothing is written when there is
-	 * nothing to save and no file yet, so the file only appears once a player sets something.
+	 * Save {@code values} as the config file (only the keys set; the settings screen calls this) and use them from now on. Nothing is written when nothing
+	 * changed, so the file only appears once a player sets something, and a file with a typo (which could not be read) is not wiped by just closing the screen.
 	 */
 	public static void save(JsonObject values) {
+		if (values.equals(overrides)) return;
 		Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE);
 		overrides = values;
-		if (values.isEmpty() && !Files.exists(path)) return;
 		try {
 			Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(values) + "\n");
 		} catch (IOException e) {

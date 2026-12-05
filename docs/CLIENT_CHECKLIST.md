@@ -110,6 +110,15 @@ Set up: a signed book for a recipe you can test, for example 2 oak planks in a c
 - [x] Grindstone, full inventory: with a full inventory the returned items drop at your feet.
 - [x] With `"wipe_refunds_original": false` in a datapack's `rules.json` and `/reload`, wiping an original returns nothing.
 
+## The Crafter keeps vanilla behaviour (revised step 5)
+These replace the items above about slots the book closes.
+- [x] With the stick book in, the 7 slots the recipe leaves empty are open with a faint red fill and take nothing (click, shift-click, hopper). Clicking one closes it (crossed out, no red) and clicking again opens it.
+- [x] The 2 plank slots cannot be closed by clicking and show no "click to disable" hint.
+- [x] A comparator reads the same before and after putting the book in; closing an unused slot or adding a plank raises it, as in vanilla.
+- [x] Close a plank slot by hand, put the book in (it opens), put a plank in, reload the world, take the book out: the slot is closed again and the plank comes back to you.
+- [x] A banned book cannot be put in the book slot (click or shift-click).
+- [x] Mod Menu: "Blocked slot color" changes the red fill; `blocked_alpha` in a resource pack changes its strength.
+
 ## Ghost items (step 7)
 Set up: a Crafter with the stick book (2 planks in a column) in the book slot, and later the enchanted dispenser book.
 - [x] Empty recipe cells: the 2 plank cells each show a faint plank (washed out, clearly different from a real item). The 7 closed cells show only the crossed-out icon, no ghost.

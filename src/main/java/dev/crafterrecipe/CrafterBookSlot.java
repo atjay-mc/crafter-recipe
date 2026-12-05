@@ -2,6 +2,7 @@ package dev.crafterrecipe;
 
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -54,7 +55,7 @@ public class CrafterBookSlot extends Slot {
 	public void setChanged() {
 		super.setChanged();
 		if (player.level().isClientSide()) return;
-		boolean withBook = hasBook();
+		boolean withBook = book.state() != CrafterBookContainer.State.NONE;
 		for (int cell = 0; cell < CrafterRecipeBookData.SIZE; cell++) {
 			ItemStack have = crafter.getItem(cell);
 			if (have.isEmpty()) continue;
@@ -72,14 +73,14 @@ public class CrafterBookSlot extends Slot {
 		return !menu.slots.isEmpty() && menu.slots.getLast() instanceof CrafterBookSlot slot ? slot : null;
 	}
 
-	/** True if the book closes crafting slot {@code cell} (0 to 8). */
-	public boolean cellDisabled(int cell) {
-		return book.cellDisabled(cell, registries.get());
+	/** True if the recipe uses crafting slot {@code cell}, so it is open and cannot be toggled. */
+	public boolean needs(int cell) {
+		return book.needs(cell, registries.get());
 	}
 
-	/** True if a signed book sits in the slot: the book then decides which crafting slots are closed, so players cannot toggle them by clicking. */
-	public boolean hasBook() {
-		return book.state() != CrafterBookContainer.State.NONE;
+	/** True if the recipe leaves crafting slot {@code cell} (0 to 8) empty, so nothing goes into it. */
+	public boolean leavesEmpty(int cell) {
+		return book.state() == CrafterBookContainer.State.ACTIVE && !needs(cell);
 	}
 
 	/**
@@ -102,6 +103,6 @@ public class CrafterBookSlot extends Slot {
 
 	@Override
 	public boolean mayPlace(ItemStack stack) {
-		return CrafterRecipeBookData.isSigned(stack);
+		return CrafterRecipeBookData.isSigned(stack) && !CrafterRecipeBookData.isBanned(stack.get(DataComponents.CUSTOM_DATA));
 	}
 }

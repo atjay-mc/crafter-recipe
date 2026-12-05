@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +61,12 @@ public abstract class CrafterScreenMixin {
 	 */
 	@Inject(method = "extractSlot", at = @At("HEAD"))
 	private void crafterRecipe$ghost(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+		// An open slot the recipe leaves empty takes nothing: a faint fill says so (a closed one already shows as crossed out).
+		CrafterMenu menu = ((CrafterScreen) (Object) this).getMenu();
+		CrafterBookSlot bookSlot = CrafterBookSlot.of(menu);
+		if (slot instanceof CrafterSlot && bookSlot != null && bookSlot.leavesEmpty(slot.index) && !menu.isSlotDisabled(slot.index)) {
+			g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, CrafterRecipeBookStyle.blockedOverlay());
+		}
 		// An empty book slot shows the Recipe Book itself, faint in the same way (a hint of what goes there, like the brewing stand's icons).
 		ItemStack ghost = slot instanceof CrafterBookSlot && !slot.hasItem() ? new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) : crafterRecipe$ghostOf(slot);
 		if (ghost.isEmpty()) return;
@@ -85,29 +92,25 @@ public abstract class CrafterScreenMixin {
 		return book == null ? ItemStack.EMPTY : book.ghost(slot.index);
 	}
 
-	/** With a book in the Crafter, clicking an empty slot no longer closes or opens it (no click sound, no packet): the book decides. */
-	@Inject(method = "enableSlot", at = @At("HEAD"), cancellable = true)
-	private void crafterRecipe$noEnable(int slot, CallbackInfo ci) {
-		if (crafterRecipe$hasBook()) ci.cancel();
-	}
-
+	/** Clicking an empty slot the recipe needs does not close it (no click sound, no packet). */
 	@Inject(method = "disableSlot", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$noDisable(int slot, CallbackInfo ci) {
-		if (crafterRecipe$hasBook()) ci.cancel();
+		if (crafterRecipe$needs(slot)) ci.cancel();
 	}
 
-	/** The vanilla hover text of a disabled slot (it invites a click to open it) is not shown when a book is in the Crafter, since a click does nothing then. */
+	/** Nor does its hover show vanilla's hint that a click closes it. */
 	@WrapOperation(
 		method = "extractRenderState",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;II)V")
 	)
 	private void crafterRecipe$noToggleHint(GuiGraphicsExtractor g, Font font, Component text, int x, int y, Operation<Void> original) {
-		if (!crafterRecipe$hasBook()) original.call(g, font, text, x, y);
+		Slot hovered = ((CrafterScreen) (Object) this).hoveredSlot;
+		if (hovered == null || !crafterRecipe$needs(hovered.index)) original.call(g, font, text, x, y);
 	}
 
-	private boolean crafterRecipe$hasBook() {
+	private boolean crafterRecipe$needs(int cell) {
 		CrafterBookSlot book = CrafterBookSlot.of(((CrafterScreen) (Object) this).getMenu());
-		return book != null && book.hasBook();
+		return book != null && book.needs(cell);
 	}
 
 	/** The redstone icon (powered or not) is placed by vanilla with its own formula; move it with the grid. */

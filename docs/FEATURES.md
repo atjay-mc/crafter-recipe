@@ -58,14 +58,14 @@ The Crafter's screen gains a slot for one signed book, in the left margin beside
 
 ### What the book does
 
-- **Slots the recipe leaves empty are closed** (crossed out), and nothing can be put in them.
-- **Each open slot takes exactly the book's item**, by hand, shift-click or hopper: same item and same components (name, enchantments, other data). A renamed or differently enchanted item is refused.
-- **Ghost items.** An empty open slot shows the item the recipe needs there, faint. Hovering it shows that item's tooltip, so you can read the exact name and enchantments.
+- **Each recipe slot takes exactly the book's item**, by hand, shift-click or hopper: same item and same components (name, enchantments, other data). A renamed or differently enchanted item is refused.
+- **Slots the recipe leaves empty take nothing.** While open they are filled faint red. Close or open them yourself, as in a plain Crafter.
+- **Ghost items.** An empty recipe slot shows the item the recipe needs there, faint. Hovering it shows that item's tooltip, so you can read the exact name and enchantments.
 - **Exact layout.** The Crafter crafts only when every recipe slot holds its item and all other slots are empty, and only if the recipe makes the book's result. A half-filled or over-filled grid never crafts a smaller or different recipe by accident (a firework with the wrong amount of gunpowder, one iron ingot becoming nuggets on the way to a pressure plate).
 - **The result preview** follows the same rule: it shows a result only for the book's exact layout, so in-between recipes never appear.
-- **Slots can't be toggled by hand** while a book is in (no click to close or open, and no vanilla hint on hover). A slot you had closed by hand opens if the recipe needs it, and goes back to closed when the book comes out.
-- **Comparators** read the Crafter as with disabled slots: closed slots count as full.
-- **A banned book** closes every slot and crafts nothing.
+- **Recipe slots can't be closed** while the book is in. One you had closed by hand opens, and goes back to closed when the book comes out.
+- **Comparators** read the Crafter as in vanilla: items and closed slots count. Putting a book in changes nothing by itself (unless it reopens a slot you had closed).
+- **A banned book** can't be put in. One that gets banned while inside takes no items and crafts nothing until you take it out.
 
 ### Putting a book in or taking it out
 
@@ -105,7 +105,7 @@ A bad value is logged and the default is used.
 
 ## Looks (resource pack)
 
-- `assets/crafter_recipe/style.json`: heading colour, bold and font, the ornament on or off and its colour, the colours of the "Banned recipe", "Makes" and lore lines, and the colour (`ghost_color`) and fade (`ghost_alpha`, 0 to 255, higher is fainter) of the ghost items and the empty book slot.
+- `assets/crafter_recipe/style.json`: heading colour, bold and font, the ornament on or off and its colour, the colours of the "Banned recipe", "Makes" and lore lines, and the colour (`ghost_color`) and fade (`ghost_alpha`, 0 to 255, higher is fainter) of the ghost items and the empty book slot, and the fill of blocked slots (`blocked_color`, `blocked_alpha`, 0 to 255, higher is stronger).
 - Language files: every text in the mod, and a lore paragraph per result item with the key `crafter_recipe.lore.<namespace>.<item>`.
 - `assets/crafter_recipe/items/recipe_book.json`: the item model (which icon a blank and a signed book use).
 
@@ -113,7 +113,7 @@ The file is read on every resource reload (F3+T).
 
 ## Per-player settings
 
-An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `ghostColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
+An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `ghostColor`, `blockedColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
 
 ## Compatibility
 

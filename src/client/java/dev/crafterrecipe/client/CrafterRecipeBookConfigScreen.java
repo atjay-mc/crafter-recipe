@@ -2,10 +2,7 @@ package dev.crafterrecipe.client;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -34,12 +31,12 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 	private static final Identifier INWORLD_FOOTER_SEPARATOR = Identifier.withDefaultNamespace("textures/gui/inworld_footer_separator.png");
 	private static final int LABEL = 0xFFFFFFFF, DETAIL = 0xFFB0B0B0, GOOD = 0xFF55FF55, BAD = 0xFFFF5555, SECTION = 0xFFFFD060;
 	private static final int LINE = 10, HEADER = 32, FOOTER = 36, BUTTON_H = 20, SWATCH = 20, SECTION_H = 18, ROW_GAP = 10, SCROLL_STEP = 14;
-	/** Settings that are colours come first; the last one is the ghost fade (a number). Sections start before the first and the sixth setting. */
-	private static final int GHOST_SECTION_START = 5;
+	/** Settings that are colours come first; the last one is the ghost fade (a number). The ghost section starts at the ghost colour. */
+	private static final int GHOST_SECTION_START = CrafterRecipeBookStyle.Colour.GHOST.ordinal();
 
 	private final Screen parent;
-	/** One box per config key: the colours first, then the ghost fade. */
-	private final EditBox[] boxes = new EditBox[CrafterRecipeBookConfig.COLOR_KEYS.length + 1];
+	/** One box per config key: the colours first, then the ghost fade. The boxes in the middle scroll, so we draw them, clipped to the band between header and footer. */
+	private final EditBox[] boxes = new EditBox[CrafterRecipeBookStyle.Colour.values().length + 1];
 	private final String[] typed = new String[boxes.length]; // kept across window resizes
 	private final int[] rowY = new int[boxes.length]; // top of each setting, in content coordinates (scroll 0)
 	/** The default of each setting (the pack's value, else the built-in one), as RGB or the fade number. */
@@ -47,9 +44,6 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 	private int colourHeadY, ghostHeadY, boxX, x, w;
 	private Button done, reset;
 
-	// Scrolling: the boxes in the middle are drawn by us, clipped to the band between header and footer.
-	private final List<AbstractWidget> scrolled = new ArrayList<>();
-	private final List<Integer> baseY = new ArrayList<>();
 	private double scroll;
 	private int maxScroll;
 
@@ -59,7 +53,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 	}
 
 	private String keyOf(int i) {
-		return i < CrafterRecipeBookConfig.COLOR_KEYS.length ? CrafterRecipeBookConfig.COLOR_KEYS[i] : CrafterRecipeBookConfig.ALPHA_KEY;
+		return isAlpha(i) ? CrafterRecipeBookConfig.ALPHA_KEY : CrafterRecipeBookStyle.Colour.values()[i].configKey;
 	}
 
 	private boolean isAlpha(int i) {
@@ -72,8 +66,6 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		x = (width - w) / 2;
 		boxX = x + Math.min(190, w / 2); // the box column: names on the left, input, swatch and value on the right of the same row
 		JsonObject saved = CrafterRecipeBookConfig.overrides();
-		scrolled.clear();
-		baseY.clear();
 
 		int y = HEADER + 10;
 		colourHeadY = y;
@@ -92,7 +84,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 			EditBox box = new EditBox(font, boxX, y, 100, BUTTON_H, Component.translatable("crafter_recipe.config." + keyOf(i)));
 			box.setMaxLength(16);
 			box.setValue(initial);
-			boxes[i] = addScrolled(box);
+			boxes[i] = addWidget(box); // gets input from Screen, but is drawn by us
 			y += BUTTON_H + 2 + font.split(Component.translatable("crafter_recipe.config." + keyOf(i) + ".desc"), w).size() * LINE + ROW_GAP;
 		}
 		y += 4;
@@ -108,16 +100,8 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		done = addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 + 2, footerY, 100, BUTTON_H).build());
 	}
 
-	/** Register a box of the scrolling middle: it gets input from Screen but is drawn by us (clipped). */
-	private EditBox addScrolled(EditBox box) {
-		addWidget(box);
-		scrolled.add(box);
-		baseY.add(box.getY());
-		return box;
-	}
-
 	private void applyScroll() {
-		for (int i = 0; i < scrolled.size(); i++) scrolled.get(i).setY(baseY.get(i) - (int) scroll);
+		for (int i = 0; i < boxes.length; i++) boxes[i].setY(sy(rowY[i]));
 	}
 
 	private int sy(int contentY) {
@@ -139,16 +123,11 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		return super.mouseClicked(event, doubleClick);
 	}
 
-	/** The colour typed in {@code text} (hex or a name such as "gold"), or null if it is not one. */
-	private static @Nullable Integer parseColor(String text) {
-		var parsed = TextColor.parseColor(text.trim()).result();
-		return parsed.isPresent() ? parsed.get().getValue() : null;
-	}
-
-	/** The strength typed in {@code text} (0 to 255), or null if it is not one. */
-	private static @Nullable Integer parseAlpha(String text) {
+	/** The value typed in box {@code i}: a colour (hex or a name such as "gold") as RGB, or the fade (0 to 255); null if it is neither. */
+	private @Nullable Integer parse(int i, String text) {
+		if (!isAlpha(i)) return TextColor.parseColor(text).result().map(TextColor::getValue).orElse(null);
 		try {
-			int value = Integer.parseInt(text.trim());
+			int value = Integer.parseInt(text);
 			return value >= 0 && value <= 255 ? value : null;
 		} catch (NumberFormatException e) {
 			return null;
@@ -157,20 +136,15 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 
 	/** The text a box shows for {@code value}: a hex code for the colours, the number for the fade. */
 	private String text(int i, int value) {
-		return isAlpha(i) ? String.valueOf(value) : hex(value);
+		return isAlpha(i) ? String.valueOf(value) : String.format("#%06X", value & 0xFFFFFF);
 	}
 
-	private static String hex(int color) {
-		return String.format("#%06X", color & 0xFFFFFF);
-	}
-
-	/** Draws word-wrapped text inside the column; returns the y below it. */
-	private int wrapped(GuiGraphicsExtractor g, Component text, int tx, int ty, int maxWidth, int color) {
+	/** Draws word-wrapped text inside the column. */
+	private void wrapped(GuiGraphicsExtractor g, Component text, int tx, int ty, int maxWidth, int color) {
 		for (FormattedCharSequence line : font.split(text, maxWidth)) {
 			g.text(font, line, tx, ty, color);
 			ty += LINE;
 		}
-		return ty;
 	}
 
 	/** Section title with a thin rule under it. */
@@ -208,7 +182,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 			EditBox box = boxes[i];
 			String text = box.getValue().trim();
 			boolean alpha = isAlpha(i);
-			Integer parsed = text.isEmpty() ? Integer.valueOf(defaults[i]) : alpha ? parseAlpha(text) : parseColor(text);
+			Integer parsed = text.isEmpty() ? Integer.valueOf(defaults[i]) : parse(i, text);
 			boolean invalid = parsed == null;
 			int tx = box.getX() + box.getWidth() + 8;
 			if (!alpha) {
@@ -221,7 +195,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 			g.text(font, state, tx, box.getY() + 6, invalid ? BAD : parsed == defaults[i] ? DETAIL : GOOD);
 		}
 
-		for (AbstractWidget widget : scrolled) widget.extractRenderState(g, mouseX, mouseY, partialTick);
+		for (EditBox box : boxes) box.extractRenderState(g, mouseX, mouseY, partialTick);
 
 		if (maxScroll > 0) { // scrollbar
 			int track = height - FOOTER - HEADER;
@@ -246,7 +220,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 		JsonObject values = new JsonObject();
 		for (int i = 0; i < boxes.length; i++) {
 			String text = boxes[i].getValue().trim();
-			Integer value = text.isEmpty() ? null : isAlpha(i) ? parseAlpha(text) : parseColor(text);
+			Integer value = parse(i, text);
 			if (value == null || value == defaults[i]) continue; // empty, not valid, or just the default: no override
 			if (isAlpha(i)) values.addProperty(keyOf(i), value);
 			else values.addProperty(keyOf(i), text);

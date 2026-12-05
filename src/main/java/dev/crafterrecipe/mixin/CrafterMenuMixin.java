@@ -100,8 +100,14 @@ public abstract class CrafterMenuMixin {
 		if (!toInventory && !toBookSlot) return; // everything else is vanilla's
 
 		ItemStack before = stack.copy();
-		boolean moved = toInventory ? menu.moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true) : menu.moveItemStackTo(stack, bookIndex, bookIndex + 1, false);
-		if (!moved) {
+		if (toBookSlot) {
+			// Free the source slot first: putting the book in gives disallowed items back to the player, and one may land in that very slot, so it must not be cleared afterwards.
+			slot.setByPlayer(ItemStack.EMPTY);
+			menu.slots.get(bookIndex).setByPlayer(stack);
+			cir.setReturnValue(before);
+			return;
+		}
+		if (!menu.moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true)) {
 			cir.setReturnValue(ItemStack.EMPTY);
 			return;
 		}

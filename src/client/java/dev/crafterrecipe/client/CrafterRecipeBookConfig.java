@@ -3,12 +3,11 @@ package dev.crafterrecipe.client;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.crafterrecipe.CrafterRecipeBook;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * An optional per-player override of the book's looks, read at startup from {@code config/crafter_recipe.json}. Write it yourself with only the values you
@@ -17,11 +16,8 @@ import org.slf4j.LoggerFactory;
  * over the resource pack's {@code style.json} (see {@link CrafterRecipeBookStyle}), which wins over the built-in look. A bad value is logged and ignored.
  */
 public final class CrafterRecipeBookConfig {
-	private static final Logger LOGGER = LoggerFactory.getLogger("crafter_recipe");
 	private static final String FILE = "crafter_recipe.json";
 
-	/** The colour keys, in the order the settings screen lists them. */
-	public static final String[] COLOR_KEYS = {"headingColor", "ornamentColor", "bannedColor", "makesColor", "loreColor", "ghostColor"};
 	/** The ghost strength key (0 to 255; the higher, the fainter). */
 	public static final String ALPHA_KEY = "ghostAlpha";
 
@@ -41,7 +37,7 @@ public final class CrafterRecipeBookConfig {
 		try {
 			overrides = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
 		} catch (IOException | RuntimeException e) {
-			LOGGER.warn("Could not read {}, ignoring it", path, e);
+			CrafterRecipeBook.LOGGER.warn("Could not read {}, ignoring it", path, e);
 		}
 	}
 
@@ -56,7 +52,7 @@ public final class CrafterRecipeBookConfig {
 		try {
 			Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(values) + "\n");
 		} catch (IOException e) {
-			LOGGER.warn("Could not write {}", path, e);
+			CrafterRecipeBook.LOGGER.warn("Could not write {}", path, e);
 		}
 	}
 }

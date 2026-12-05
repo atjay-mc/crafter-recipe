@@ -16,7 +16,7 @@
 					{
 						"items": "crafter_recipe:recipe_book",
 						"predicates": {
-							"minecraft:custom_data": "{crafter_recipe:{generation:0}}"
+							"minecraft:custom_data": "{crafter_recipe:{generation:0,by_player:1b}}"
 						}
 					}
 				]

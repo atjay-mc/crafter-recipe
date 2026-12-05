@@ -1,7 +1,6 @@
 package dev.crafterrecipe.client;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
-import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.CrafterRecipeBookMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -34,12 +33,12 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 			// What the recipe makes, for example "Makes 4× Oak Planks" (books signed before the count was stored have none and show no line).
 			int count = CrafterRecipeBookData.readResultCount(data);
 			var result = CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
-			if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookStyle.makesColor()));
+			if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookStyle.Colour.MAKES.rgb()));
 			// A paragraph about the result item, if a language file has one under "crafter_recipe.lore.<namespace>.<item>" (for example crafter_recipe.lore.minecraft.stick).
 			// Any resource pack or mod can add entries, so the lore is data, not code.
 			String loreKey = "crafter_recipe.lore." + CrafterRecipeBookData.readResult(data).replace(':', '.');
 			if (!result.isEmpty() && Language.getInstance().has(loreKey)) {
-				lines.add(Component.translatable(loreKey).withColor(CrafterRecipeBookStyle.loreColor()).withStyle(ChatFormatting.ITALIC));
+				lines.add(Component.translatable(loreKey).withColor(CrafterRecipeBookStyle.Colour.LORE.rgb()).withStyle(ChatFormatting.ITALIC));
 			}
 		});
 	}

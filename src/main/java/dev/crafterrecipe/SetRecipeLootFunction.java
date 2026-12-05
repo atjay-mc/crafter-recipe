@@ -53,7 +53,7 @@ public class SetRecipeLootFunction extends LootItemConditionalFunction {
 
 	@Override
 	protected ItemStack run(ItemStack stack, LootContext context) {
-		if (stack.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) return stack;
+		if (!CrafterRecipeBookData.isBook(stack)) return stack;
 		if (cells.isPresent() && recipe.isPresent()) CrafterRecipeBook.LOGGER.warn("set_recipe has both \"recipe\" and \"cells\"; \"cells\" is used and \"recipe\" is ignored");
 		if (cells.isPresent()) return CrafterRecipeBookLoot.bookForCells(context.getLevel(), cells.get(), author, generation);
 		if (recipe.isPresent()) return CrafterRecipeBookLoot.bookFor(context.getLevel(), recipe.get(), author, generation);

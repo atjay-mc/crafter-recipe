@@ -1,7 +1,6 @@
 package dev.crafterrecipe.mixin;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
-import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.CrafterRecipeBookRules;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Prediction;
@@ -25,12 +24,11 @@ public abstract class GrindstoneResultSlotMixin {
 	@Inject(method = "onTake", at = @At("HEAD"))
 	private void crafterRecipe$refundOriginal(Player player, ItemStack taken, CallbackInfo ci) {
 		if (player.level().isClientSide() || !CrafterRecipeBookRules.wipeRefundsOriginal()) return;
-		if (taken.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK || !(player.containerMenu instanceof GrindstoneMenu menu)) return;
-		ItemStack first = menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem(), second = menu.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).getItem();
-		ItemStack book = first.isEmpty() ? second : first;
-		if (!(first.isEmpty() || second.isEmpty()) || !CrafterRecipeBookData.isSigned(book)) return;
+		// Only the inputs say what was wiped: on a shift-click the taken stack is already moved away and empty here.
+		if (!(player.containerMenu instanceof GrindstoneMenu menu)) return;
+		ItemStack book = CrafterRecipeBookData.loneSignedBook(menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem(), menu.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).getItem());
 		var data = book.get(DataComponents.CUSTOM_DATA);
-		if (CrafterRecipeBookData.readGeneration(data) != 0) return;
+		if (book.isEmpty() || CrafterRecipeBookData.readGeneration(data) != 0) return;
 		for (ItemStack item : CrafterRecipeBookData.readStacks(data, player.level().registryAccess())) {
 			// Server only (the client was ruled out above), so the change is not predicted by the client: the server's inventory update tells it.
 			if (!item.isEmpty()) player.getInventory().placeItemBackInInventory(item, Prediction.SERVER_ONLY);

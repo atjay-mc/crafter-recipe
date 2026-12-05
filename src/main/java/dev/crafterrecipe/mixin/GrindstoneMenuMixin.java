@@ -18,9 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class GrindstoneMenuMixin {
 	@Inject(method = "computeResult", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$wipeSignedBook(ItemStack first, ItemStack second, CallbackInfoReturnable<ItemStack> cir) {
-		ItemStack book = first.isEmpty() ? second : first;
-		boolean alone = first.isEmpty() || second.isEmpty();
-		if (!alone || !CrafterRecipeBookData.isSigned(book)) return;
-		cir.setReturnValue(new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK));
+		if (!CrafterRecipeBookData.loneSignedBook(first, second).isEmpty()) cir.setReturnValue(new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK));
 	}
 }

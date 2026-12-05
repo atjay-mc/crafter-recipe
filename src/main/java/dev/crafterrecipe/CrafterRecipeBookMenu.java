@@ -143,7 +143,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	public boolean sign(Player who, String title) {
 		if (readOnly || !(who.level() instanceof ServerLevel level)) return false;
 		ItemStack book = who.getItemInHand(hand);
-		if (book.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK || !CrafterRecipeBookData.isBlank(book.get(DataComponents.CUSTOM_DATA))) return false;
+		if (!CrafterRecipeBookData.isBook(book) || CrafterRecipeBookData.isSigned(book)) return false;
 		ItemStack result = craftResult(level, grid.asCraftInput());
 		if (result.isEmpty()) return false;
 		ItemStack[] stacks = new ItemStack[CrafterRecipeBookData.SIZE];
@@ -168,7 +168,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player who) {
-		return who.getItemInHand(hand).getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK;
+		return CrafterRecipeBookData.isBook(who.getItemInHand(hand));
 	}
 
 	/** Shift-click: grid to inventory, inventory to the first free grid cell. The preview slot does nothing, and a signed book moves nothing. */
@@ -196,11 +196,6 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 
 		@Override
 		public int getMaxStackSize() {
-			return 1;
-		}
-
-		@Override
-		public int getMaxStackSize(ItemStack stack) {
 			return 1;
 		}
 

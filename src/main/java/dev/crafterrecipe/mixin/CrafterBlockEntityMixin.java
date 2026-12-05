@@ -6,13 +6,16 @@ import dev.crafterrecipe.CrafterBookContainer;
 import dev.crafterrecipe.CrafterBookHolder;
 import dev.crafterrecipe.CrafterRecipeBookData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,6 +34,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 	@Unique
 	private static final String BOOK_KEY = "crafter_recipe_book";
+
+	@Shadow
+	@Final
+	protected ContainerData containerData;
 
 	@Unique
 	private CrafterBookContainer crafterRecipe$book;
@@ -53,6 +60,11 @@ public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 	private void crafterRecipe$loadBook(ValueInput input, CallbackInfo ci) {
 		// Written straight into the list: setItem would mark the block entity changed while it is still being loaded.
 		crafterRecipe$book.getItems().set(0, input.read(BOOK_KEY, ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+		if (crafterRecipe$book.getItem(0).isEmpty()) return;
+		// Vanilla restores a closed slot only if it is empty. With a book, a slot closed by hand may hold an item (the book opened it), and its state must survive.
+		input.getIntArray("disabled_slots").ifPresent(closed -> {
+			for (int slot : closed) if (slot >= 0 && slot < CrafterRecipeBookData.SIZE) containerData.set(slot, 1);
+		});
 	}
 
 	@Inject(method = "saveAdditional", at = @At("TAIL"))
@@ -82,7 +94,9 @@ public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 
 	@Inject(method = "canPlaceItem", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$exactItem(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-		Level level = ((CrafterBlockEntity) (Object) this).getLevel();
-		if (level != null && slot >= 0 && slot < CrafterRecipeBookData.SIZE && !crafterRecipe$book.accepts(slot, stack, level.registryAccess())) cir.setReturnValue(false);
+		CrafterBlockEntity self = (CrafterBlockEntity) (Object) this;
+		Level level = self.getLevel();
+		if (level == null || slot < 0 || slot >= CrafterRecipeBookData.SIZE || crafterRecipe$book.state() == CrafterBookContainer.State.NONE) return;
+		cir.setReturnValue(crafterRecipe$book.hopperAccepts(self, slot, stack, level.registryAccess()));
 	}
 }

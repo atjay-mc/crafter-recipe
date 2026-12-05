@@ -104,19 +104,4 @@ public class CrafterBookSlot extends Slot {
 	public boolean mayPlace(ItemStack stack) {
 		return CrafterRecipeBookData.isSigned(stack);
 	}
-
-	@Override
-	public int getMaxStackSize() {
-		return 1;
-	}
-
-	@Override
-	public int getMaxStackSize(ItemStack stack) {
-		return 1;
-	}
-
-	@Override
-	public boolean mayPickup(Player player) {
-		return true;
-	}
 }

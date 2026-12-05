@@ -23,7 +23,10 @@ Status: early development. The book, copying, grindstone wipe, lectern and books
 ```
 npm run build        # ./gradlew build
 npm test             # headless game tests
-npm run client       # dev client
+npm run client       # dev client, keeps your dev worlds
+npm run client:fresh # dev client with no worlds (the old ones move to run/saves-backup/)
+npm run client:new-world            # copy the latest dev world for this Minecraft version, then start
+npm run client:new-world -- <world> # the same, copying the named folder in run/saves
 npm run lint         # static checks + strict compile
 npm run release:dry  # show what CI would release
 ```

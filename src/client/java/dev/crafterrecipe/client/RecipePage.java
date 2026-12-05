@@ -31,7 +31,7 @@ public final class RecipePage {
 		FontDescription headingFont = CrafterRecipeBookStyle.headingFont();
 		if (headingFont != null) headingStyle = headingStyle.withFont(headingFont);
 		Component styled = heading.copy().withStyle(headingStyle);
-		g.text(font, styled, centreX - font.width(styled) / 2, top + 25, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.headingColor(), false);
+		g.text(font, styled, centreX - font.width(styled) / 2, top + 25, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.Colour.HEADING.rgb(), false);
 		if (CrafterRecipeBookStyle.ornament()) {
 			drawOrnament(g, centreX, top + 19);
 			drawOrnament(g, centreX, top + 37); // leaves 4 px of space above the grid frames (y 44)
@@ -54,7 +54,7 @@ public final class RecipePage {
 
 	/** A fine rule with a small diamond in the middle under the heading, made of fills (no texture): 65 wide, 5 tall, its middle row at {@code y}. */
 	private static void drawOrnament(GuiGraphicsExtractor g, int centreX, int y) {
-		int color = CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.ornamentColor();
+		int color = CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.Colour.ORNAMENT.rgb();
 		g.fill(centreX - 34, y, centreX - 4, y + 1, color);
 		g.fill(centreX + 5, y, centreX + 35, y + 1, color);
 		g.fill(centreX, y - 2, centreX + 1, y - 1, color);
@@ -67,7 +67,7 @@ public final class RecipePage {
 	/** "Banned recipe" in red under the result box, centred on {@code centreX}. */
 	public static void drawBanned(GuiGraphicsExtractor g, Font font, int centreX, int top) {
 		Component text = Component.translatable("crafter_recipe.banned");
-		g.text(font, text, centreX - font.width(text) / 2, top + 157, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.bannedColor(), false);
+		g.text(font, text, centreX - font.width(text) / 2, top + 157, CrafterRecipeBookStyle.OPAQUE | CrafterRecipeBookStyle.Colour.BANNED.rgb(), false);
 	}
 
 	/** The crafting table's arrow turned to point down, 15 wide and 16 tall, with its top centre at (centreX, y). */

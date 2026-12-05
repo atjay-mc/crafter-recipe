@@ -101,7 +101,7 @@ The book copies the recipe's own layout: a shaped recipe keeps its shape (centre
 
 A bad value is logged and the default is used.
 
-**Banned recipes:** the item tag `crafter_recipe:forbidden_results` (empty by default). A recipe that crafts any item in the tag can't be signed, and an already signed book for it is marked "Banned recipe" and does nothing in a Crafter. A ban is by result item; it is only about books and does not stop the item being crafted normally.
+**Banned recipes:** the item tag `crafter_recipe:forbidden_results` (empty by default). A recipe that crafts any item in the tag can't be signed and never generates in a chest, and an already signed book for it is marked "Banned recipe" and does nothing in a Crafter. A ban is by result item; it is only about books and does not stop the item being crafted normally.
 
 ## Looks (resource pack)
 
@@ -117,7 +117,7 @@ An optional `config/crafter_recipe.json` overrides the colours for one player: `
 
 ## Compatibility
 
-- Fabric, Minecraft 26.3, Fabric API. Mod Menu 21.0.2 is optional.
+- Fabric, Minecraft 26.4 (snapshot 9), Fabric API. Mod Menu (22.0.0-alpha.7) is optional.
 - Standalone: it needs no other mod. A link to Slot Control (shared ghost visuals) is planned, never required.
 - The recipe lives in vanilla `custom_data`, no custom data component is registered, so removing the mod doesn't corrupt saves (the books are lost, the Crafters stay normal).
 - Server-side rules and the Crafter's behaviour work on a dedicated server; players need the mod on the client for the screens, ghost items and tooltips.

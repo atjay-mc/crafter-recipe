@@ -93,6 +93,21 @@ public class CrafterBookContainer extends SimpleContainer {
 	}
 
 	/**
+	 * Whether a hopper may put {@code stack} into {@code slot} of a Crafter with a book. This replaces vanilla's check, which reads the saved (hand-closed) states
+	 * and waits for later empty cells even when the book will not let this item into them. Items are still spread evenly over the cells that want the same item.
+	 */
+	public boolean hopperAccepts(Container crafter, int slot, ItemStack stack, HolderLookup.Provider registries) {
+		if (!accepts(slot, stack, registries)) return false;
+		ItemStack have = crafter.getItem(slot);
+		if (have.isEmpty()) return true;
+		if (have.getCount() >= have.getMaxStackSize()) return false;
+		for (int cell = slot + 1; cell < CrafterRecipeBookData.SIZE; cell++) {
+			if (accepts(cell, stack, registries) && crafter.getItem(cell).getCount() < have.getCount()) return false;
+		}
+		return true;
+	}
+
+	/**
 	 * True if the crafter may craft now: always without a book, never for a banned book, else only when every recipe cell holds exactly its item and every
 	 * other slot is empty. This is what stops vanilla from crafting something else from a half-filled or over-filled layout.
 	 */

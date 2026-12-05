@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -182,18 +182,18 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 
 	/** Same look as the Controls screen: the darker tiled list texture between the header and the footer, with the vanilla separators. */
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		boolean menu = minecraft.level == null;
 		int top = HEADER, bottom = height - FOOTER;
-		g.blit(RenderPipelines.GUI_TEXTURED, menu ? LIST_BACKGROUND : INWORLD_LIST_BACKGROUND, 0, top, 0.0F, 0.0F, width, bottom - top, 32, 32);
-		g.blit(RenderPipelines.GUI_TEXTURED, menu ? HEADER_SEPARATOR : INWORLD_HEADER_SEPARATOR, 0, top - 2, 0.0F, 0.0F, width, 2, 32, 2);
-		g.blit(RenderPipelines.GUI_TEXTURED, menu ? FOOTER_SEPARATOR : INWORLD_FOOTER_SEPARATOR, 0, bottom, 0.0F, 0.0F, width, 2, 32, 2);
+		g.blit(GuiPipeline.TEXTURED, menu ? LIST_BACKGROUND : INWORLD_LIST_BACKGROUND, 0, top, 0.0F, 0.0F, width, bottom - top, 32, 32);
+		g.blit(GuiPipeline.TEXTURED, menu ? HEADER_SEPARATOR : INWORLD_HEADER_SEPARATOR, 0, top - 2, 0.0F, 0.0F, width, 2, 32, 2);
+		g.blit(GuiPipeline.TEXTURED, menu ? FOOTER_SEPARATOR : INWORLD_FOOTER_SEPARATOR, 0, bottom, 0.0F, 0.0F, width, 2, 32, 2);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick); // background, the Reset and Done buttons
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g); // background, the Reset and Done buttons
 
 		// The scrolling middle, clipped to the band between the header and the footer.
 		g.enableScissor(0, HEADER, width, height - FOOTER);
@@ -221,7 +221,7 @@ public class CrafterRecipeBookConfigScreen extends Screen {
 			g.text(font, state, tx, box.getY() + 6, invalid ? BAD : parsed == defaults[i] ? DETAIL : GOOD);
 		}
 
-		for (AbstractWidget widget : scrolled) widget.extractRenderState(g, mouseX, mouseY, partialTick);
+		for (AbstractWidget widget : scrolled) widget.extractRenderState(g);
 
 		if (maxScroll > 0) { // scrollbar
 			int track = height - FOOTER - HEADER;

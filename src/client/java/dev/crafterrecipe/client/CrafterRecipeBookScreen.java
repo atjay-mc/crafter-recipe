@@ -12,13 +12,13 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 
 /**
  * The book's screen, laid out like a writable book. Top: the book page with the crafting recipe drawn vertically (3x3 grid, arrow pointing down, result box).
@@ -73,11 +73,11 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 	/** Switch between the recipe page and the title page. */
 	private void showTitlePage(boolean title) {
 		titlePage = title;
-		sign.visible = !title && !menu.isReadOnly();
-		done.visible = !title;
-		confirm.visible = title;
-		cancel.visible = title;
-		titleBox.visible = title;
+		sign.setVisible(!title && !menu.isReadOnly());
+		done.setVisible(!title);
+		confirm.setVisible(title);
+		cancel.setVisible(title);
+		titleBox.setVisible(title);
 		if (title) setFocused(titleBox);
 	}
 
@@ -118,30 +118,24 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 
 	/** The slots are hidden on the title page. */
 	@Override
-	protected void extractSlots(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		if (!titlePage) super.extractSlots(g, mouseX, mouseY);
+	protected void extractSlots(GuiGraphicsExtractor g) {
+		if (!titlePage) super.extractSlots(g);
 	}
 
-	/** ...and they cannot be clicked there (this also covers dropping the carried item by clicking outside). */
+	/** ...and they cannot be clicked there (this also covers dropping the carried item by clicking outside). Not drawing them also shows no item tooltip there. */
 	@Override
-	protected void slotClicked(Slot slot, int slotId, int button, ContainerInput input) {
+	protected void slotClicked(SlotWidget slot, int slotId, int button, ContainerInput input) {
 		if (!titlePage) super.slotClicked(slot, slotId, button, input);
-	}
-
-	/** ...and show no item tooltip there. */
-	@Override
-	protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		if (!titlePage) super.extractTooltip(g, mouseX, mouseY);
 	}
 
 	/** No default labels: the page and the panel draw their own. */
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {}
+	protected void extractLabels(GuiGraphicsExtractor g) {}
 
 	@Override
-	public void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	public void extractContents(GuiGraphicsExtractor g) {
 		// The book art spans x 20 to 165 of its image (centre 92.5), so it is drawn BOOK_SHIFT to the right to put its centre on the screen's centre (96), where the buttons and the inventory panel are.
-		g.blit(RenderPipelines.GUI_TEXTURED, BookViewScreen.BOOK_LOCATION, leftPos + BOOK_SHIFT, topPos, 0.0F, 0.0F, BOOK_SIZE, BOOK_SIZE, 256, 256);
+		g.blit(GuiPipeline.TEXTURED, BookViewScreen.BOOK_LOCATION, leftPos + BOOK_SHIFT, topPos, 0.0F, 0.0F, BOOK_SIZE, BOOK_SIZE, 256, 256);
 		if (titlePage) {
 			// The title page, as in a book and quill: the label, the typed title and "By <player>" centred on the page, then the warning (left aligned, wrapped).
 			// Vanilla's page text starts 36 px into the image; with the shift that is PAGE_LEFT.
@@ -161,11 +155,11 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 			if (menu.isBanned()) RecipePage.drawBanned(g, font, leftPos + BOOK_SIZE / 2, topPos);
 
 			int panelLeft = leftPos + (BOOK_SIZE - PANEL_WIDTH) / 2, panelTop = topPos + PANEL_TOP;
-			g.blit(RenderPipelines.GUI_TEXTURED, CHEST, panelLeft, panelTop, 0.0F, 0.0F, PANEL_WIDTH, PANEL_STRIP, 256, 256);
-			g.blit(RenderPipelines.GUI_TEXTURED, CHEST, panelLeft, panelTop + PANEL_STRIP, 0.0F, (float) PANEL_BODY_V, PANEL_WIDTH, PANEL_BODY, 256, 256);
+			g.blit(GuiPipeline.TEXTURED, CHEST, panelLeft, panelTop, 0.0F, 0.0F, PANEL_WIDTH, PANEL_STRIP, 256, 256);
+			g.blit(GuiPipeline.TEXTURED, CHEST, panelLeft, panelTop + PANEL_STRIP, 0.0F, (float) PANEL_BODY_V, PANEL_WIDTH, PANEL_BODY, 256, 256);
 			g.text(font, playerInventoryTitle, panelLeft + 8, panelTop + PANEL_STRIP + 3, LABEL_COLOR, false);
 		}
-		super.extractContents(g, mouseX, mouseY, partialTick);
+		super.extractContents(g);
 	}
 
 	/** Page text centred on {@code centreX}, no shadow. */

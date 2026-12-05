@@ -82,7 +82,9 @@ public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 
 	@Inject(method = "canPlaceItem", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$exactItem(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-		Level level = ((CrafterBlockEntity) (Object) this).getLevel();
-		if (level != null && slot >= 0 && slot < CrafterRecipeBookData.SIZE && !crafterRecipe$book.accepts(slot, stack, level.registryAccess())) cir.setReturnValue(false);
+		CrafterBlockEntity self = (CrafterBlockEntity) (Object) this;
+		Level level = self.getLevel();
+		if (level == null || slot < 0 || slot >= CrafterRecipeBookData.SIZE || crafterRecipe$book.state() == CrafterBookContainer.State.NONE) return;
+		cir.setReturnValue(crafterRecipe$book.hopperAccepts(self, slot, stack, level.registryAccess()));
 	}
 }

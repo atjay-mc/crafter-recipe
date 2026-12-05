@@ -304,6 +304,36 @@ public class CrafterRecipeBookGameTests {
 		helper.succeed();
 	}
 
+	/** Shift-clicking the book in gives a disallowed item back, which may land in the very slot the book left; it must survive there. */
+	@GameTest
+	public void shiftClickingABookInKeepsTheReturnedItem(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		CrafterMenu menu = new CrafterMenu(1, player.getInventory());
+		menu.getSlot(0).set(new ItemStack(Items.DIRT)); // a cell the stick book leaves empty
+		player.getInventory().setItem(0, signedBook(0));
+		menu.quickMoveStack(player, 36); // hotbar slot 0
+		if (!CrafterRecipeBookData.isSigned(CrafterBookSlot.of(menu).getItem())) throw new IllegalStateException("the book should be in the book slot");
+		if (count(player, Items.DIRT) != 1) throw new IllegalStateException("the returned dirt should be in the inventory, got " + count(player, Items.DIRT));
+		helper.succeed();
+	}
+
+	/** With a book, a hopper can fill a recipe cell that had been closed by hand, and does not wait for an empty cell that wants another item. */
+	@GameTest
+	public void hopperFollowsTheBookNotVanilla(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, Blocks.CRAFTER);
+		CrafterBlockEntity crafter = helper.getBlockEntity(pos, CrafterBlockEntity.class);
+		crafter.setSlotState(1, false); // closed by hand
+		ItemStack book = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
+		CrafterRecipeBookData.write(book, new String[] {"", "minecraft:oak_planks", "", "", "minecraft:stick", "", "", "", ""}, "minecraft:stick");
+		((CrafterBookHolder) crafter).crafterRecipe$bookContainer().setItem(0, book);
+		ItemStack plank = new ItemStack(Items.OAK_PLANKS);
+		if (!crafter.canPlaceItem(1, plank)) throw new IllegalStateException("a hopper should fill a hand-closed cell the book needs");
+		crafter.setItem(1, plank.copy());
+		if (!crafter.canPlaceItem(1, plank)) throw new IllegalStateException("the empty stick cell must not stop more planks");
+		helper.succeed();
+	}
+
 	/** Step 4: a Crafter keeps its book through a save and load, saves nothing for an empty slot, and still has 9 container slots. */
 	@GameTest
 	public void crafterKeepsItsBookWhenSaved(GameTestHelper helper) {
@@ -450,6 +480,18 @@ public class CrafterRecipeBookGameTests {
 		} finally {
 			CrafterRecipeBookRules.apply(new JsonObject());
 		}
+		helper.succeed();
+	}
+
+	/** Shift-clicking the result out of a grindstone refunds an original too (vanilla hands onTake an already emptied stack then). */
+	@GameTest
+	public void grindstoneRefundsOnShiftClick(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		GrindstoneMenu menu = new GrindstoneMenu(0, player.getInventory());
+		player.containerMenu = menu;
+		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(signedBook(0)); // two planks
+		menu.quickMoveStack(player, GrindstoneMenu.RESULT_SLOT);
+		if (count(player, Items.OAK_PLANKS) != 2) throw new IllegalStateException("shift-clicking the wiped book should return its 2 planks, got " + count(player, Items.OAK_PLANKS));
 		helper.succeed();
 	}
 

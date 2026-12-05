@@ -108,6 +108,11 @@ public final class CrafterRecipeBookLoot {
 	}
 
 	private static ItemStack build(ServerLevel level, ItemStack[] cells, ItemStack result, String author, int generation) {
+		// A banned recipe is not signed here either, or chests would hold books that do nothing but refund their materials.
+		if (result.is(CrafterRecipeBookData.FORBIDDEN_RESULTS)) {
+			CrafterRecipeBook.LOGGER.warn("set_recipe: {} is a banned result, so that loot entry gives nothing", result.getItem());
+			return ItemStack.EMPTY;
+		}
 		ItemStack book = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
 		CrafterRecipeBookData.sign(book, cells, result, "", author, generation, level.registryAccess());
 		return book;

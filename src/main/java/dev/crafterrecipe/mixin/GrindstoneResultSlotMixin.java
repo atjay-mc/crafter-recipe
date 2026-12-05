@@ -1,7 +1,6 @@
 package dev.crafterrecipe.mixin;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
-import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.CrafterRecipeBookRules;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Prediction;
@@ -25,7 +24,8 @@ public abstract class GrindstoneResultSlotMixin {
 	@Inject(method = "onTake", at = @At("HEAD"))
 	private void crafterRecipe$refundOriginal(Player player, ItemStack taken, CallbackInfo ci) {
 		if (player.level().isClientSide() || !CrafterRecipeBookRules.wipeRefundsOriginal()) return;
-		if (taken.getItem() != CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK || !(player.containerMenu instanceof GrindstoneMenu menu)) return;
+		// Only the inputs say what was wiped: on a shift-click the taken stack is already moved away and empty here.
+		if (!(player.containerMenu instanceof GrindstoneMenu menu)) return;
 		ItemStack first = menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem(), second = menu.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).getItem();
 		ItemStack book = first.isEmpty() ? second : first;
 		if (!(first.isEmpty() || second.isEmpty()) || !CrafterRecipeBookData.isSigned(book)) return;

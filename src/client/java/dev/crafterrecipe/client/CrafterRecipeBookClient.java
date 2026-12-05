@@ -2,11 +2,15 @@ package dev.crafterrecipe.client;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookItems;
+import dev.crafterrecipe.CrafterRecipeBookMenu;
 import dev.crafterrecipe.CrafterRecipeBookMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -14,13 +18,14 @@ import net.minecraft.network.chat.Component;
 public class CrafterRecipeBookClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		// MenuScreens.register is made accessible by crafter_recipe.classtweaker (Fabric's own tweaker is not transitive).
-		MenuScreens.register(CrafterRecipeBookMenus.BOOK, CrafterRecipeBookScreen::new);
+		// Screens are in a client registry, keyed like the menu types (MenuScreens.register itself is private).
+		MenuScreens.ScreenConstructor<CrafterRecipeBookMenu, CrafterRecipeBookScreen> screen = CrafterRecipeBookScreen::new;
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(CrafterRecipeBookMenus.BOOK), screen);
 		CrafterRecipeBookConfig.load();
 		CrafterRecipeBookStyle.init();
 
 		// As a written book does: "By <player>", then "Original", "Copy of original" or "Copy of a copy", in grey. A blank book has neither line.
-		// (Item.appendHoverText is deprecated in 26.3, and the build fails on warnings; this is the event Fabric offers instead.)
+		// (Item.appendHoverText is deprecated, and the build fails on warnings; this is the event Fabric offers instead.)
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			if (!CrafterRecipeBookData.isSigned(stack)) return;
 			var data = stack.get(DataComponents.CUSTOM_DATA);

@@ -47,7 +47,7 @@ public abstract class BookViewScreenMixin {
 	}
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void crafterRecipe$recipePage(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+	private void crafterRecipe$recipePage(GuiGraphicsExtractor g, CallbackInfo ci) {
 		ItemStack book = crafterRecipe$recipeBook();
 		if (book.isEmpty()) return;
 		int centre = backgroundLeft() + 93, top = backgroundTop();

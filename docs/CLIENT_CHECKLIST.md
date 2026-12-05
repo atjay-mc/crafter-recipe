@@ -1,6 +1,6 @@
 # Crafter Recipe: manual client checklist
 
-What the headless tests (`npm test`) cannot see. Run `npm run client`, make a creative world and `/give` yourself writable books, crafting tables and amethyst shards. Only the author ticks items. Minecraft 26.3, branch `mc-26.3`.
+What the headless tests (`npm test`) cannot see. Run `npm run client`, make a creative world and `/give` yourself writable books, crafting tables and amethyst shards. Only the author ticks items. Minecraft 26.4 snapshot 9, branch `mc-26.4`.
 
 This list covers the item, its recipe, its advancement and the book menu (step 3a). Add sections as later steps land (the book screen, signing, the Crafter slot, filtering, ghost items). Before a client check, `npm run lint` and `npm test` must pass.
 
@@ -127,7 +127,7 @@ Set up: a Crafter with the stick book (2 planks in a column) in the book slot, a
 - [x] Put the mod back: the lost book does not return (accepted; see docs/PLAN.md).
 
 ## Settings screen (Mod Menu)
-Mod Menu 21.0.2 (the 26.3 release) loads in the dev client.
+Mod Menu 22.0.0-alpha.7 (the 26.4 release) loads in the dev client.
 - [x] Without Mod Menu installed the mod loads and works as before (no error about a missing class).
 - [x] With Mod Menu, the mod shows its icon (a closed burgundy hardcover book, drawn in 3D with its spine and page edges, with a gold frame and an empty 3x3 grid on the cover) and has a settings button that opens the screen: a header with the title, a scrolling list in two sections (Book colours, Crafter ghost items) on the vanilla list background, and Reset all and Done in the footer. Each setting sits on a single row (name on the left; input box, swatch and value on the right), its description is grey text right under the row (no hover needed), and the list scrolls on small windows or large GUI scales.
 - [x] Every box starts filled with the value in use: the saved one, else the resource pack's, else the built-in default (for example `#7A4A0A` for the heading, `128` for the fade). A swatch and the hex show beside each colour; a value equal to the default is grey, a changed one is green; typing a colour (`#FF5555` or `gold`) updates the swatch live; text that is not a colour shows "Not valid".

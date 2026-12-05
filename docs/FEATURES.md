@@ -29,7 +29,7 @@ Using a signed book opens the same page, view-only: the recipe, the result and *
 - A short lore paragraph for some results, if a language file provides one.
 - **Banned recipe** in red when the result is banned.
 
-A signed book shows the written-book icon and an enchantment glint; a blank one shows the knowledge-book icon. Two advancements go with it: **Written in Stone** (own a signed book) and **Recipe Duplicator** (own a copy).
+The book has its own icon, a dark teal recipe book; a signed one also has an enchantment glint. Two advancements go with it: **Written in Stone** (own a signed book) and **Recipe Duplicator** (own a copy).
 
 ### Copying
 
@@ -107,7 +107,7 @@ A bad value is logged and the default is used.
 
 - `assets/crafter_recipe/style.json`: heading colour, bold and font, the ornament on or off and its colour, the colours of the "Banned recipe", "Makes" and lore lines, and the colour (`ghost_color`) and fade (`ghost_alpha`, 0 to 255, higher is fainter) of the ghost items and the empty book slot, and the fill of blocked slots (`blocked_color`, `blocked_alpha`, 0 to 255, higher is stronger).
 - Language files: every text in the mod, and a lore paragraph per result item with the key `crafter_recipe.lore.<namespace>.<item>`.
-- `assets/crafter_recipe/items/recipe_book.json`: the item model (which icon a blank and a signed book use).
+- `assets/crafter_recipe/textures/item/recipe_book.png`: the book's icon. A pack can also replace the item definition (`items/recipe_book.json`), for example to give a signed book (it has `custom_data`) another icon.
 
 The file is read on every resource reload (F3+T).
 

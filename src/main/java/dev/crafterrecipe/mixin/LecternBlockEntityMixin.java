@@ -1,7 +1,6 @@
 package dev.crafterrecipe.mixin;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
-import dev.crafterrecipe.CrafterRecipeBookItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
@@ -19,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LecternBlockEntityMixin {
 	@Inject(method = "hasBook", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$countsAsBook(CallbackInfoReturnable<Boolean> cir) {
-		if (((LecternBlockEntity) (Object) this).getBook().getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) cir.setReturnValue(true);
+		if (CrafterRecipeBookData.isBook(((LecternBlockEntity) (Object) this).getBook())) cir.setReturnValue(true);
 	}
 
 	/**
@@ -29,6 +28,6 @@ public abstract class LecternBlockEntityMixin {
 	@Inject(method = "getRedstoneSignal", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$filledCells(CallbackInfoReturnable<Integer> cir) {
 		ItemStack book = ((LecternBlockEntity) (Object) this).getBook();
-		if (book.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) cir.setReturnValue(CrafterRecipeBookData.filledCells(book.get(DataComponents.CUSTOM_DATA)));
+		if (CrafterRecipeBookData.isBook(book)) cir.setReturnValue(CrafterRecipeBookData.filledCells(book.get(DataComponents.CUSTOM_DATA)));
 	}
 }

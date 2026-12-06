@@ -1,6 +1,7 @@
 package dev.crafterrecipe;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CrafterRecipeBookData {
 	private static final String KEY = "crafter_recipe";
-	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation";
+	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation", BY_PLAYER = "by_player", LOCKED = "locked";
 	/** A 3x3 recipe, row by row. */
 	public static final int SIZE = 9;
 
@@ -47,9 +48,20 @@ public final class CrafterRecipeBookData {
 		return cells;
 	}
 
+	/** True for a Crafter Recipe Book, blank or signed. */
+	public static boolean isBook(ItemStack stack) {
+		return stack.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK;
+	}
+
 	/** True for a Crafter Recipe Book that holds a recipe (a signed one). */
 	public static boolean isSigned(ItemStack stack) {
-		return stack.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK && !isBlank(stack.get(DataComponents.CUSTOM_DATA));
+		return isBook(stack) && !isBlank(stack.get(DataComponents.CUSTOM_DATA));
+	}
+
+	/** The signed book a grindstone holds with nothing else in its two inputs, or an empty stack. */
+	public static ItemStack loneSignedBook(ItemStack first, ItemStack second) {
+		ItemStack book = first.isEmpty() ? second : first;
+		return (first.isEmpty() || second.isEmpty()) && isSigned(book) ? book : ItemStack.EMPTY;
 	}
 
 	/** The item for an id stored in a cell or as the result, or an empty stack for "" or an unknown id (an item from a removed mod). */
@@ -78,12 +90,16 @@ public final class CrafterRecipeBookData {
 	}
 
 	/**
-	 * True if the book's result item is in the {@code forbidden_results} tag: the recipe is banned. Item tags are synced to clients, so this works on both sides.
+	 * True if the book's result item is in the {@code forbidden_results} tag, or the result or an ingredient no longer exists (its mod was removed): the recipe is banned. Item tags are synced to clients, so this works on both sides.
 	 * A book keeps its recipe when its result gets banned later; this is how the tooltip, the pages and the Crafter tell.
 	 */
 	public static boolean isBanned(@Nullable CustomData data) {
-		ItemStack result = stackOf(readResult(data));
-		return !result.isEmpty() && result.is(FORBIDDEN_RESULTS);
+		CompoundTag book = bookTag(data);
+		String id = book.getStringOr(RESULT, "");
+		if (id.isEmpty()) return false;
+		for (String cell : cellsOf(book)) if (!cell.isEmpty() && stackOf(cell).isEmpty()) return true;
+		ItemStack result = stackOf(id);
+		return result.isEmpty() || result.is(FORBIDDEN_RESULTS);
 	}
 
 	/** True if the custom_data holds no recipe (no result and no cell set). */
@@ -125,7 +141,7 @@ public final class CrafterRecipeBookData {
 	 * @param grid the nine cell items, in cell order (empty stacks for empty cells)
 	 * @param registries needed to encode components that refer to registries, such as enchantments
 	 */
-	public static void writeStacks(ItemStack book, ItemStack[] grid, HolderLookup.Provider registries) {
+	private static void writeStacks(ItemStack book, ItemStack[] grid, HolderLookup.Provider registries) {
 		if (grid.length != SIZE) throw new IllegalArgumentException("a recipe has " + SIZE + " cells, got " + grid.length);
 		RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
 		CompoundTag stacks = new CompoundTag();
@@ -135,12 +151,16 @@ public final class CrafterRecipeBookData {
 			String cell = Integer.toString(i);
 			ItemStack.CODEC.encodeStart(ops, stack.copyWithCount(1)).result().ifPresent(tag -> stacks.put(cell, tag));
 		}
-		if (stacks.isEmpty()) return;
-		CompoundTag root = book.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-		CompoundTag t = root.getCompoundOrEmpty(KEY);
-		t.put(STACKS, stacks);
-		root.put(KEY, t);
-		book.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+		if (!stacks.isEmpty()) edit(book, entry -> entry.put(STACKS, stacks));
+	}
+
+	/** Change the book's entry of the stack's custom_data, which must already hold a recipe, keeping everything else. */
+	private static void edit(ItemStack stack, Consumer<CompoundTag> change) {
+		CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+		CompoundTag entry = root.getCompoundOrEmpty(KEY);
+		change.accept(entry);
+		root.put(KEY, entry);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
 	}
 
 	/**
@@ -180,16 +200,7 @@ public final class CrafterRecipeBookData {
 		book.set(DataComponents.ITEM_NAME, title.isEmpty() ? Component.translatable("crafter_recipe.default_name", result.getHoverName()) : Component.literal(title));
 		book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		writeSignature(book, author, generation);
-		writeResultCount(book, result.getCount());
-	}
-
-	/** Write how many items the recipe makes into the book's entry, which must already hold a recipe. */
-	public static void writeResultCount(ItemStack stack, int count) {
-		CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-		CompoundTag t = root.getCompoundOrEmpty(KEY);
-		t.putInt(COUNT, count);
-		root.put(KEY, t);
-		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+		edit(book, entry -> entry.putInt(COUNT, result.getCount()));
 	}
 
 	/** The name of the player who signed the book, or "" for a blank book. */
@@ -204,12 +215,25 @@ public final class CrafterRecipeBookData {
 
 	/** Write who signed the book and its generation into the book's entry, which must already hold a recipe. */
 	public static void writeSignature(ItemStack stack, String author, int generation) {
-		CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-		CompoundTag t = root.getCompoundOrEmpty(KEY);
-		t.putString(AUTHOR, author);
-		t.putInt(GENERATION, generation);
-		root.put(KEY, t);
-		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+		edit(stack, entry -> {
+			entry.putString(AUTHOR, author);
+			entry.putInt(GENERATION, generation);
+			// A found book has no signer. The "Written in Stone" advancement asks for this flag, so owning a found book does not count as signing one.
+			if (!author.isEmpty()) entry.putBoolean(BY_PLAYER, true);
+		});
+	}
+
+	/** True for the book inside a Locked Crafter: it cannot be taken out. */
+	public static boolean isLocked(ItemStack stack) {
+		return bookTag(stack.get(DataComponents.CUSTOM_DATA)).getBooleanOr(LOCKED, false);
+	}
+
+	/** Mark or unmark a signed book as locked in its Crafter. */
+	public static void setLocked(ItemStack book, boolean locked) {
+		edit(book, entry -> {
+			if (locked) entry.putBoolean(LOCKED, true);
+			else entry.remove(LOCKED);
+		});
 	}
 
 	/** Write the recipe into the stack's custom_data, keeping any other custom_data. */

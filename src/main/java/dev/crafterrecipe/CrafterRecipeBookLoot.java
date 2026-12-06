@@ -1,5 +1,6 @@
 package dev.crafterrecipe;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
@@ -77,6 +78,11 @@ public final class CrafterRecipeBookLoot {
 			CrafterRecipeBook.LOGGER.warn("set_recipe: {} has no fixed 3x3 layout (give \"cells\" instead), so that loot entry gives nothing", recipeId);
 			return ItemStack.EMPTY;
 		}
+		// The Crafter crafts whatever the game makes of the layout, so it must be this recipe's result, or the book would never craft.
+		if (!ItemStack.isSameItem(result, craft(level, cells))) {
+			CrafterRecipeBook.LOGGER.warn("set_recipe: the layout of {} crafts something else (give \"cells\" instead), so that loot entry gives nothing", recipeId);
+			return ItemStack.EMPTY;
+		}
 		return build(level, cells, result, author, generation);
 	}
 
@@ -98,8 +104,7 @@ public final class CrafterRecipeBookLoot {
 				return ItemStack.EMPTY;
 			}
 		}
-		CraftingInput input = CraftingInput.of(3, 3, List.of(cells));
-		ItemStack result = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(match -> match.value().assemble(input)).orElse(ItemStack.EMPTY);
+		ItemStack result = craft(level, cells);
 		if (result.isEmpty()) {
 			CrafterRecipeBook.LOGGER.warn("set_recipe: no crafting recipe matches the \"cells\" {}, so that loot entry gives nothing", cellIds);
 			return ItemStack.EMPTY;
@@ -107,7 +112,18 @@ public final class CrafterRecipeBookLoot {
 		return build(level, cells, result, author, generation);
 	}
 
+	/** What the game's crafting recipes make of a layout, found the way a Crafter would; empty if nothing. */
+	private static ItemStack craft(ServerLevel level, ItemStack[] cells) {
+		CraftingInput input = CraftingInput.of(3, 3, List.of(cells));
+		return level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(match -> match.value().assemble(input)).orElse(ItemStack.EMPTY);
+	}
+
 	private static ItemStack build(ServerLevel level, ItemStack[] cells, ItemStack result, String author, int generation) {
+		// A banned recipe is not signed here either, or chests would hold books that do nothing but refund their materials.
+		if (result.is(CrafterRecipeBookData.FORBIDDEN_RESULTS)) {
+			CrafterRecipeBook.LOGGER.warn("set_recipe: {} is a banned result, so that loot entry gives nothing", result.getItem());
+			return ItemStack.EMPTY;
+		}
 		ItemStack book = new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
 		CrafterRecipeBookData.sign(book, cells, result, "", author, generation, level.registryAccess());
 		return book;
@@ -116,7 +132,7 @@ public final class CrafterRecipeBookLoot {
 	/** The nine cells of a crafting recipe, or null if it cannot be laid out (a special recipe, or one with an empty ingredient). */
 	private static ItemStack[] layout(CraftingRecipe recipe) {
 		ItemStack[] cells = new ItemStack[CrafterRecipeBookData.SIZE];
-		for (int i = 0; i < cells.length; i++) cells[i] = ItemStack.EMPTY;
+		Arrays.fill(cells, ItemStack.EMPTY);
 		if (recipe instanceof ShapedRecipe shaped) {
 			int width = shaped.getWidth(), height = shaped.getHeight();
 			if (width > 3 || height > 3) return null;

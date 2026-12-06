@@ -61,15 +61,8 @@ public abstract class CrafterMenuMixin {
 	@Inject(method = "isSlotDisabled", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$virtualDisabled(int slot, CallbackInfoReturnable<Boolean> cir) {
 		CrafterBookSlot book = CrafterBookSlot.of((CrafterMenu) (Object) this);
-		// With a book, the book alone decides (a cell the recipe needs is open even if it was closed by hand before).
-		if (book != null && book.hasBook() && slot >= 0 && slot < CrafterRecipeBookData.SIZE) cir.setReturnValue(book.cellDisabled(slot));
-	}
-
-	/** With a book in the Crafter the book decides which slots are closed: the server ignores a click that tries to open or close one (the client screen does not send it either). */
-	@Inject(method = "setSlotState", at = @At("HEAD"), cancellable = true)
-	private void crafterRecipe$noToggleWithBook(int slot, boolean enabled, CallbackInfo ci) {
-		CrafterBookSlot book = CrafterBookSlot.of((CrafterMenu) (Object) this);
-		if (book != null && book.hasBook()) ci.cancel();
+		// A cell the recipe needs is open even if it was closed by hand before; every other cell is the player's.
+		if (book != null && book.needs(slot)) cir.setReturnValue(false);
 	}
 
 	/**
@@ -96,12 +89,18 @@ public abstract class CrafterMenuMixin {
 		if (!slot.hasItem()) return;
 		ItemStack stack = slot.getItem();
 		boolean toInventory = index == bookIndex;
-		boolean toBookSlot = index < bookIndex && CrafterRecipeBookData.isSigned(stack) && !menu.slots.get(bookIndex).hasItem();
+		boolean toBookSlot = index < bookIndex && menu.slots.get(bookIndex).mayPlace(stack) && !menu.slots.get(bookIndex).hasItem();
 		if (!toInventory && !toBookSlot) return; // everything else is vanilla's
 
 		ItemStack before = stack.copy();
-		boolean moved = toInventory ? menu.moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true) : menu.moveItemStackTo(stack, bookIndex, bookIndex + 1, false);
-		if (!moved) {
+		if (toBookSlot) {
+			// Free the source slot first: putting the book in gives disallowed items back to the player, and one may land in that very slot, so it must not be cleared afterwards.
+			slot.setByPlayer(ItemStack.EMPTY);
+			menu.slots.get(bookIndex).setByPlayer(stack);
+			cir.setReturnValue(before);
+			return;
+		}
+		if (!menu.moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true)) {
 			cir.setReturnValue(ItemStack.EMPTY);
 			return;
 		}

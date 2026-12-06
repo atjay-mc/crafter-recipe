@@ -1,6 +1,7 @@
 package dev.crafterrecipe.mixin;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
+import dev.crafterrecipe.LockedCrafter;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class GrindstoneInputSlotMixin {
 	@Inject(method = "mayPlace", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$acceptSignedBook(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-		if (CrafterRecipeBookData.isSigned(stack)) cir.setReturnValue(true);
+		if (CrafterRecipeBookData.isSigned(stack) || !LockedCrafter.bookIn(stack).isEmpty()) cir.setReturnValue(true);
 	}
 }

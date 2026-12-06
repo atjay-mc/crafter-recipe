@@ -20,20 +20,14 @@ public class RecipeBookCloningRecipe extends CustomRecipe {
 	public static final RecipeSerializer<RecipeBookCloningRecipe> SERIALIZER =
 			new RecipeSerializer<>(MapCodec.unit(RecipeBookCloningRecipe::new), StreamCodec.unit(new RecipeBookCloningRecipe()));
 
-	private static boolean isBook(ItemStack stack) {
-		return stack.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK;
-	}
-
 	/** A blank (unsigned) recipe book, the material of the copy. */
 	private static boolean isBlankBook(ItemStack stack) {
-		return isBook(stack) && CrafterRecipeBookData.isBlank(stack.get(DataComponents.CUSTOM_DATA));
+		return CrafterRecipeBookData.isBook(stack) && !CrafterRecipeBookData.isSigned(stack);
 	}
 
 	/** The signed book that can be copied: signed, and not yet a copy of a copy. */
 	private static boolean isCopyable(ItemStack stack) {
-		if (!isBook(stack)) return false;
-		var data = stack.get(DataComponents.CUSTOM_DATA);
-		return !CrafterRecipeBookData.isBlank(data) && CrafterRecipeBookData.readGeneration(data) <= CrafterRecipeBookRules.maxCopyGeneration();
+		return CrafterRecipeBookData.isSigned(stack) && CrafterRecipeBookData.readGeneration(stack.get(DataComponents.CUSTOM_DATA)) <= CrafterRecipeBookRules.maxCopyGeneration();
 	}
 
 	/** The slot of the copyable book, or -1 unless the grid holds exactly that book and one blank recipe book, and nothing else. */

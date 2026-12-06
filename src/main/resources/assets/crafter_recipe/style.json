@@ -7,6 +7,9 @@
 	"banned_color": "#AA0000",
 	"makes_color": "#FFAA00",
 	"lore_color": "#AA00AA",
+	"generation_color": "#5555FF",
 	"ghost_color": "#8B8B8B",
-	"ghost_alpha": 128
+	"ghost_alpha": 128,
+	"blocked_color": "#8B2A2A",
+	"blocked_alpha": 40
 }

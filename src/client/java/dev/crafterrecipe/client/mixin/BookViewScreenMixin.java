@@ -1,7 +1,6 @@
 package dev.crafterrecipe.client.mixin;
 
 import dev.crafterrecipe.CrafterRecipeBookData;
-import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.client.RecipePage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -37,7 +36,7 @@ public abstract class BookViewScreenMixin {
 	private ItemStack crafterRecipe$recipeBook() {
 		if (!((Object) this instanceof LecternScreen lectern)) return ItemStack.EMPTY;
 		ItemStack book = lectern.getMenu().getBook();
-		return book.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK ? book : ItemStack.EMPTY;
+		return CrafterRecipeBookData.isBook(book) ? book : ItemStack.EMPTY;
 	}
 
 	/** No "Page 1 of 1": a recipe book has a single page, so a page counter means nothing. */

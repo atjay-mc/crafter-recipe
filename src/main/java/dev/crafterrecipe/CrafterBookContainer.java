@@ -9,8 +9,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The one-slot container behind a Crafter's book slot: holds a single signed recipe book, tells its owner (the block entity) when it changes, and answers
- * what the book means for the Crafter (step 5): which cells are closed, which item a cell takes, and whether the layout is exactly the recipe.
- * A cell takes only the item the book has for it, <b>exactly</b>: same item and same components (name, enchantments, other data). A cell the book leaves empty is closed.
+ * what the book means for the Crafter (step 5): which cells it needs open, which item a cell takes, and whether the layout is exactly the recipe.
+ * A cell takes only the item the book has for it, <b>exactly</b>: same item and same components (name, enchantments, other data). A cell the book leaves empty takes nothing.
+ * What may go into the book slot itself is the slot's rule ({@link CrafterBookSlot#mayPlace}).
  */
 public class CrafterBookContainer extends SimpleContainer {
 	/** What the Crafter does with the book in it. */
@@ -19,7 +20,7 @@ public class CrafterBookContainer extends SimpleContainer {
 		NONE,
 		/** A signed book: the Crafter follows its recipe. */
 		ACTIVE,
-		/** A signed book whose result is banned (the forbidden_results tag): every slot is closed and nothing is crafted. */
+		/** A signed book whose result was banned (the forbidden_results tag) while it was in: no slot takes anything and nothing is crafted. */
 		BANNED
 	}
 
@@ -45,11 +46,6 @@ public class CrafterBookContainer extends SimpleContainer {
 		return 1;
 	}
 
-	@Override
-	public boolean canPlaceItem(int slot, ItemStack stack) {
-		return CrafterRecipeBookData.isSigned(stack);
-	}
-
 	public State state() {
 		ItemStack book = getItem(0);
 		if (!CrafterRecipeBookData.isSigned(book)) return State.NONE;
@@ -71,13 +67,9 @@ public class CrafterBookContainer extends SimpleContainer {
 		return state() == State.ACTIVE ? cells(registries)[cell] : ItemStack.EMPTY;
 	}
 
-	/** True if the book closes this crafting slot (a cell the recipe leaves empty, or every cell for a banned book). */
-	public boolean cellDisabled(int cell, HolderLookup.Provider registries) {
-		return switch (state()) {
-			case NONE -> false;
-			case BANNED -> true;
-			case ACTIVE -> cells(registries)[cell].isEmpty();
-		};
+	/** True if the recipe uses this crafting slot: it must be open, so it cannot be closed while the book is in. All other slots stay the player's to close or open. */
+	public boolean needs(int cell, HolderLookup.Provider registries) {
+		return cell >= 0 && cell < CrafterRecipeBookData.SIZE && !ghost(cell, registries).isEmpty();
 	}
 
 	/** True if {@code stack} may go into this crafting slot: always without a book, never for a banned book, else only exactly the item the cell has. */
@@ -93,23 +85,37 @@ public class CrafterBookContainer extends SimpleContainer {
 	}
 
 	/**
+	 * Whether a hopper may put {@code stack} into {@code slot} of a Crafter with a book. This replaces vanilla's check, which reads the saved (hand-closed) states
+	 * and waits for later empty cells even when the book will not let this item into them. Items are still spread evenly over the cells that want the same item.
+	 */
+	public boolean hopperAccepts(Container crafter, int slot, ItemStack stack, HolderLookup.Provider registries) {
+		if (!accepts(slot, stack, registries)) return false;
+		ItemStack have = crafter.getItem(slot);
+		if (have.isEmpty()) return true;
+		if (have.getCount() >= have.getMaxStackSize()) return false;
+		for (int cell = slot + 1; cell < CrafterRecipeBookData.SIZE; cell++) {
+			if (accepts(cell, stack, registries) && crafter.getItem(cell).getCount() < have.getCount()) return false;
+		}
+		return true;
+	}
+
+	/**
 	 * True if the crafter may craft now: always without a book, never for a banned book, else only when every recipe cell holds exactly its item and every
 	 * other slot is empty. This is what stops vanilla from crafting something else from a half-filled or over-filled layout.
 	 */
 	public boolean ready(Container crafter, HolderLookup.Provider registries) {
-		switch (state()) {
-			case NONE:
-				return true;
-			case BANNED:
-				return false;
-			default:
+		return switch (state()) {
+			case NONE -> true;
+			case BANNED -> false;
+			case ACTIVE -> {
 				ItemStack[] cells = cells(registries);
 				for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) {
 					ItemStack have = crafter.getItem(i);
-					if (cells[i].isEmpty() ? !have.isEmpty() : have.isEmpty() || !ItemStack.isSameItemSameComponents(cells[i], have)) return false;
+					if (cells[i].isEmpty() ? !have.isEmpty() : !ItemStack.isSameItemSameComponents(cells[i], have)) yield false;
 				}
-				return true;
-		}
+				yield true;
+			}
+		};
 	}
 
 	/** True if a crafted item is the book's result item (always without a book, never for a banned book). */

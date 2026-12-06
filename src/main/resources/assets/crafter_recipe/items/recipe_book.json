@@ -1,15 +1,14 @@
 {
 	"model": {
 		"type": "minecraft:condition",
-		"property": "minecraft:has_component",
-		"component": "minecraft:custom_data",
+		"property": "crafter_recipe:banned",
 		"on_true": {
 			"type": "minecraft:model",
-			"model": "minecraft:item/written_book"
+			"model": "crafter_recipe:item/recipe_book_banned"
 		},
 		"on_false": {
 			"type": "minecraft:model",
-			"model": "minecraft:item/knowledge_book"
+			"model": "crafter_recipe:item/recipe_book"
 		}
 	}
 }

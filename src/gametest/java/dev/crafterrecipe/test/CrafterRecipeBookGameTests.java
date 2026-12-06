@@ -2,6 +2,9 @@ package dev.crafterrecipe.test;
 
 import dev.crafterrecipe.CrafterBookHolder;
 import dev.crafterrecipe.CrafterBookSlot;
+import dev.crafterrecipe.LockedCrafter;
+import dev.crafterrecipe.LockedCrafterRecipe;
+import net.minecraft.world.item.component.BundleContents;
 import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookLoot;
 import dev.crafterrecipe.CrafterRecipeBookItems;
@@ -263,6 +266,7 @@ public class CrafterRecipeBookGameTests {
 		crafter.setItem(1, new ItemStack(Items.OAK_PLANKS));
 		book.set(ItemStack.EMPTY); // the book comes out: cell 1 is closed again
 		if (!crafter.getItem(1).isEmpty()) throw new IllegalStateException("the plank should have left the closed slot");
+		if (!crafter.isSlotDisabled(1)) throw new IllegalStateException("returning the item must leave the slot closed");
 		if (!player.getInventory().contains(new ItemStack(Items.OAK_PLANKS))) throw new IllegalStateException("the plank should be in the player's inventory");
 		helper.succeed();
 	}
@@ -279,6 +283,8 @@ public class CrafterRecipeBookGameTests {
 		book.set(signedBook(0));
 		if (menu.isSlotDisabled(1)) throw new IllegalStateException("the book needs slot 1, so it must be open");
 		if (!menu.isSlotDisabled(0)) throw new IllegalStateException("the book leaves slot 0 empty, so it stays closed");
+		menu.setSlotState(0, true);
+		if (menu.isSlotDisabled(0)) throw new IllegalStateException("with the book in, an unused slot can still be toggled");
 		book.set(ItemStack.EMPTY);
 		if (!menu.isSlotDisabled(1)) throw new IllegalStateException("without the book the hand-closed state comes back");
 		helper.succeed();
@@ -334,6 +340,77 @@ public class CrafterRecipeBookGameTests {
 		helper.succeed();
 	}
 
+	/** A signed book offers a recipe preview for its tooltip; a blank one does not. */
+	@GameTest
+	public void onlySignedBooksHaveAPreview(GameTestHelper helper) {
+		if (signedBook(0).getTooltipImage().isEmpty()) throw new IllegalStateException("a signed book should have a recipe preview");
+		if (new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK).getTooltipImage().isPresent()) throw new IllegalStateException("a blank book has nothing to preview");
+		helper.succeed();
+	}
+
+	/** Step 12: a Crafter and a signed book make a Locked Crafter; its data puts the book in, locked, and breaking it drops a normal book. */
+	@GameTest
+	public void lockedCrafterKeepsItsBook(GameTestHelper helper) {
+		ItemStack locked = new LockedCrafterRecipe().assemble(grid(new ItemStack(Items.CRAFTER), signedBook(0)));
+		if (!locked.is(Items.CRAFTER) || !CrafterRecipeBookData.isSigned(LockedCrafter.bookIn(locked))) throw new IllegalStateException("the recipe should give a Crafter carrying the book, got " + locked);
+		if (locked.getTooltipImage().isEmpty() || new ItemStack(Items.CRAFTER).getTooltipImage().isPresent()) throw new IllegalStateException("only a Locked Crafter should preview a recipe");
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, Blocks.CRAFTER);
+		CrafterBlockEntity crafter = helper.getBlockEntity(pos, CrafterBlockEntity.class);
+		locked.get(DataComponents.BLOCK_ENTITY_DATA).loadInto(crafter, helper.getLevel().registryAccess()); // what placing it does
+		CrafterMenu menu = new CrafterMenu(1, survivalPlayer(helper).getInventory(), crafter, new SimpleContainerData(10));
+		CrafterBookSlot slot = CrafterBookSlot.of(menu);
+		if (!CrafterRecipeBookData.isSigned(slot.getItem()) || slot.mayPickup(survivalPlayer(helper))) throw new IllegalStateException("the placed Crafter should hold the book and keep it");
+		helper.destroyBlock(pos);
+		boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(pos)).inflate(2.0))
+				.stream().anyMatch(item -> CrafterRecipeBookData.isSigned(item.getItem()) && !CrafterRecipeBookData.isLocked(item.getItem()));
+		if (!dropped) throw new IllegalStateException("a normal break should drop an unlocked book");
+		helper.succeed();
+	}
+
+	/** Step 12: the grindstone takes a Locked Crafter apart into the Crafter and the book. */
+	@GameTest
+	public void grindstoneUnlocksALockedCrafter(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		GrindstoneMenu menu = new GrindstoneMenu(0, player.getInventory());
+		player.containerMenu = menu;
+		ItemStack locked = LockedCrafter.of(signedBook(0));
+		locked.set(DataComponents.CUSTOM_NAME, Component.literal("Rail Line"));
+		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(locked);
+		if (!"Rail Line".equals(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem().getHoverName().getString())) throw new IllegalStateException("the Crafter should keep its name");
+		menu.quickMoveStack(player, GrindstoneMenu.RESULT_SLOT);
+		if (count(player, Items.CRAFTER) != 1 || count(player, CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) != 1) throw new IllegalStateException("both the Crafter and the book should come back");
+		helper.succeed();
+	}
+
+	/** A bundle counts a recipe book or a Locked Crafter as 1 of 64, so it holds many although they never stack. */
+	@GameTest
+	public void bundleHoldsManyBooksAndLockedCrafters(GameTestHelper helper) {
+		var bundle = new BundleContents.Mutable();
+		if (bundle.tryInsert(signedBook(0)) != 1 || bundle.tryInsert(signedBook(0)) != 1 || bundle.tryInsert(LockedCrafter.of(signedBook(0))) != 1) {
+			throw new IllegalStateException("a bundle should take several books and a Locked Crafter, weight " + bundle.weight());
+		}
+		helper.succeed();
+	}
+
+	/** A book whose result item is gone counts as banned: no book slot takes it, and crafted with a Crafter it gives a banned Locked Crafter, still named "Crafter". */
+	@GameTest
+	public void bookWithAMissingResultIsBanned(GameTestHelper helper) {
+		ItemStack book = signedBook(0);
+		String[] cells = CrafterRecipeBookData.readCells(book.get(DataComponents.CUSTOM_DATA));
+		cells[0] = "removed_mod:ingredient";
+		ItemStack lost = signedBook(0);
+		CrafterRecipeBookData.write(lost, cells, "minecraft:stick");
+		if (!CrafterRecipeBookData.isBanned(lost.get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("a book with a missing ingredient should count as banned");
+		CrafterRecipeBookData.write(book, CrafterRecipeBookData.readCells(book.get(DataComponents.CUSTOM_DATA)), "removed_mod:thing");
+		if (!CrafterRecipeBookData.isBanned(book.get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("a book with a missing result should count as banned");
+		ItemStack crafter = new LockedCrafterRecipe().assemble(grid(new ItemStack(Items.CRAFTER), book));
+		if (!CrafterRecipeBookData.isBanned(LockedCrafter.bookIn(crafter).get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("it should make a banned Locked Crafter, got " + crafter);
+		if (!crafter.getHoverName().getString().equals(new ItemStack(Items.CRAFTER).getHoverName().getString())) throw new IllegalStateException("a ban should not change the name, got " + crafter.getHoverName().getString());
+		if (book.hasFoil() || crafter.hasFoil() || crafter.getHoverName().getStyle().getColor() == null) throw new IllegalStateException("banned items should show a red name and no glint");
+		helper.succeed();
+	}
+
 	/** Step 4: a Crafter keeps its book through a save and load, saves nothing for an empty slot, and still has 9 container slots. */
 	@GameTest
 	public void crafterKeepsItsBookWhenSaved(GameTestHelper helper) {
@@ -350,6 +427,23 @@ public class CrafterRecipeBookGameTests {
 		if (!CrafterRecipeBookData.isSigned(book) || !"minecraft:stick".equals(CrafterRecipeBookData.readResult(book.get(DataComponents.CUSTOM_DATA)))) {
 			throw new IllegalStateException("the book should come back with its recipe, got " + book);
 		}
+		helper.succeed();
+	}
+
+	/** A slot closed by hand, opened by the book and holding an item, is still closed by hand after a save and load. */
+	@GameTest
+	public void handClosedSlotSurvivesASaveWithAnItem(GameTestHelper helper) {
+		var registries = helper.getLevel().registryAccess();
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, Blocks.CRAFTER);
+		CrafterBlockEntity crafter = helper.getBlockEntity(pos, CrafterBlockEntity.class);
+		crafter.setSlotState(1, false); // closed by hand; the stick book needs cell 1
+		((CrafterBookHolder) crafter).crafterRecipe$bookContainer().setItem(0, signedBook(0));
+		crafter.setItem(1, new ItemStack(Items.OAK_PLANKS));
+		CompoundTag saved = crafter.saveWithFullMetadata(registries);
+		if (!(BlockEntity.loadStatic(crafter.getBlockPos(), crafter.getBlockState(), saved, registries) instanceof CrafterBlockEntity loaded)) throw new IllegalStateException("the Crafter should load again");
+		((CrafterBookHolder) loaded).crafterRecipe$bookContainer().getItems().set(0, ItemStack.EMPTY);
+		if (!loaded.isSlotDisabled(1)) throw new IllegalStateException("the hand-closed state should survive the save");
 		helper.succeed();
 	}
 
@@ -376,7 +470,7 @@ public class CrafterRecipeBookGameTests {
 		return total;
 	}
 
-	/** Step 5: with a book in, a Crafter slot takes only exactly the book's item, and a cell the book leaves empty is closed. Without a book it is vanilla. */
+	/** Step 5: with a book in, a Crafter slot takes only exactly the book's item, and a cell the book leaves empty takes nothing but stays open. Without a book it is vanilla. */
 	@GameTest
 	public void crafterTakesOnlyTheBooksItems(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 1, 1);
@@ -387,30 +481,16 @@ public class CrafterRecipeBookGameTests {
 
 		var book = ((CrafterBookHolder) crafter).crafterRecipe$bookContainer();
 		book.setItem(0, signedBook(0)); // planks in cells 1 and 4
-		if (!crafter.isSlotDisabled(0) || crafter.isSlotDisabled(1)) throw new IllegalStateException("a cell the book leaves empty should be closed, a recipe cell open");
+		if (crafter.isSlotDisabled(0) || crafter.getRedstoneSignal() != 0) throw new IllegalStateException("putting a book in must not close slots or change the comparator signal");
 		if (!crafter.canPlaceItem(1, plank)) throw new IllegalStateException("a hopper should be able to put the book's item in its cell");
-		if (crafter.canPlaceItem(0, plank)) throw new IllegalStateException("a closed cell takes nothing");
+		if (crafter.canPlaceItem(0, plank)) throw new IllegalStateException("a cell the book leaves empty takes nothing");
 		if (crafter.canPlaceItem(1, new ItemStack(Items.STICK))) throw new IllegalStateException("another item does not fit the cell");
 		if (crafter.canPlaceItem(1, specialPlank(helper.getLevel()))) throw new IllegalStateException("a named, enchanted plank is not the book's plain plank: the match is exact");
 
+		crafter.setSlotState(1, false); // what the server does with a click packet: ignored for a recipe slot
 		book.setItem(0, ItemStack.EMPTY);
+		if (crafter.isSlotDisabled(1)) throw new IllegalStateException("a recipe slot cannot be closed while the book is in");
 		if (crafter.isSlotDisabled(0) || !crafter.canPlaceItem(0, plank)) throw new IllegalStateException("taking the book out should give vanilla back");
-		helper.succeed();
-	}
-
-	/** Step 5: the book's closed cells are virtual: they are not saved, so a Crafter loaded without its book has the slots the player set. */
-	@GameTest
-	public void closedCellsAreNotSaved(GameTestHelper helper) {
-		BlockPos pos = new BlockPos(1, 1, 1);
-		helper.setBlock(pos, Blocks.CRAFTER);
-		CrafterBlockEntity crafter = helper.getBlockEntity(pos, CrafterBlockEntity.class);
-		((CrafterBookHolder) crafter).crafterRecipe$bookContainer().setItem(0, signedBook(0));
-		var registries = helper.getLevel().registryAccess();
-		CompoundTag saved = crafter.saveWithFullMetadata(registries);
-		if (!(BlockEntity.loadStatic(BlockPos.ZERO, Blocks.CRAFTER.defaultBlockState(), saved, registries) instanceof CrafterBlockEntity loaded)) throw new IllegalStateException("the Crafter should load again");
-		loaded.setLevel(helper.getLevel());
-		((CrafterBookHolder) loaded).crafterRecipe$bookContainer().setItem(0, ItemStack.EMPTY);
-		if (loaded.isSlotDisabled(0)) throw new IllegalStateException("a slot the book closed must not stay disabled after the book is gone");
 		helper.succeed();
 	}
 

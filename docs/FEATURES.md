@@ -29,7 +29,7 @@ Using a signed book opens the same page, view-only: the recipe, the result and *
 - A short lore paragraph for some results, if a language file provides one.
 - **Banned recipe** in red when the result is banned.
 
-A signed book shows the written-book icon and an enchantment glint; a blank one shows the knowledge-book icon. Two advancements go with it: **Written in Stone** (own a signed book) and **Recipe Duplicator** (own a copy).
+The book has its own icon, a dark teal recipe book; a signed one also has an enchantment glint. Two advancements go with it: **Written in Stone** (own a signed book) and **Recipe Duplicator** (own a copy).
 
 ### Copying
 
@@ -58,19 +58,33 @@ The Crafter's screen gains a slot for one signed book, in the left margin beside
 
 ### What the book does
 
-- **Slots the recipe leaves empty are closed** (crossed out), and nothing can be put in them.
-- **Each open slot takes exactly the book's item**, by hand, shift-click or hopper: same item and same components (name, enchantments, other data). A renamed or differently enchanted item is refused.
-- **Ghost items.** An empty open slot shows the item the recipe needs there, faint. Hovering it shows that item's tooltip, so you can read the exact name and enchantments.
+- **Each recipe slot takes exactly the book's item**, by hand, shift-click or hopper: same item and same components (name, enchantments, other data). A renamed or differently enchanted item is refused.
+- **Slots the recipe leaves empty take nothing.** While open they are filled faint red. Close or open them yourself, as in a plain Crafter.
+- **Ghost items.** An empty recipe slot shows the item the recipe needs there, faint. Hovering it shows that item's tooltip, so you can read the exact name and enchantments.
 - **Exact layout.** The Crafter crafts only when every recipe slot holds its item and all other slots are empty, and only if the recipe makes the book's result. A half-filled or over-filled grid never crafts a smaller or different recipe by accident (a firework with the wrong amount of gunpowder, one iron ingot becoming nuggets on the way to a pressure plate).
 - **The result preview** follows the same rule: it shows a result only for the book's exact layout, so in-between recipes never appear.
-- **Slots can't be toggled by hand** while a book is in (no click to close or open, and no vanilla hint on hover). A slot you had closed by hand opens if the recipe needs it, and goes back to closed when the book comes out.
-- **Comparators** read the Crafter as with disabled slots: closed slots count as full.
-- **A banned book** closes every slot and crafts nothing.
+- **Recipe slots can't be closed** while the book is in. One you had closed by hand opens, and goes back to closed when the book comes out.
+- **Comparators** read the Crafter as in vanilla: items and closed slots count. Putting a book in changes nothing by itself (unless it reopens a slot you had closed).
+- **A banned book** can't be put in. One that gets banned while inside takes no items and crafts nothing until you take it out.
 
 ### Putting a book in or taking it out
 
 - When a book goes in (or is swapped), every item already in the Crafter that the book does not allow in its slot goes back to you (dropped at your feet if your inventory is full). Items that match stay.
 - When the book is taken out, items sitting in slots that are closed again (those you had closed by hand) also go back to you, so nothing stays hidden under a crossed-out slot.
+
+## Locked Crafter
+
+A **Crafter and a signed book** (an original or a copy) in a crafting table, in any slots, give a **Locked Crafter**. A banned book gives a banned Locked Crafter, which takes no items and crafts nothing (a grindstone takes it apart); its tooltip says "Banned recipe". It is a Crafter named after the result ("Anvil Crafter"; plain "Crafter" if the result no longer exists), banned or not, until renamed in an anvil, with a glint; its tooltip shows "Redstone Blocks" in blue, as a Crafter does in creative search, and what it makes. Middle click on a placed one picks the Locked Crafter. Place it and the book is already in its slot.
+
+- The book **can't be taken out** or swapped: a padlock (the cartography table's, as for a locked map) shows small on the bottom right of its slot, and its tooltip says so. Otherwise it behaves like a Crafter with a book.
+- **Broken normally** it drops a plain Crafter and the book separately. **With Silk Touch** it drops the Locked Crafter intact, keeping a name given in an anvil. Its contents drop either way.
+- In a **grindstone**, the Locked Crafter item alone gives back the Crafter (keeping a name given in an anvil) and the book.
+- It is a normal Crafter underneath: without the mod it is just a Crafter.
+- A datapack can turn the recipe off by filtering out `crafter_recipe:recipe/locked_crafter.json` (a `filter` entry in its `pack.mcmeta`).
+
+## Bundles
+
+Recipe books (blank or signed) and Locked Crafters don't stack, but in a **bundle** each takes only 1/64 of the space, like an item that stacks to 64. So one bundle carries many of them, mixed with other items.
 
 ## Books in the world
 
@@ -98,22 +112,33 @@ The book copies the recipe's own layout: a shaped recipe keeps its shape (centre
 | `max_copy_generation` | 1 | A book can be copied while its generation is at most this (0 to 8) |
 | `allow_copying` | true | Turns copying off completely |
 | `wipe_refunds_original` | true | Whether wiping an original returns its items |
+| `books_per_bundle` | 64 | How many recipe books or Locked Crafters fill a bundle (1 to 64; 1 is vanilla, one fills it) |
 
 A bad value is logged and the default is used.
+
+**Not enchantable:** a recipe book can't go into an enchanting table, and an anvil only renames it.
+
+A book whose result or an ingredient no longer exists (its mod was removed) counts as banned.
+
+A banned book turns **red** (icon `textures/item/recipe_book_banned.png`, chosen by the `crafter_recipe:banned` model condition) with a red name and no glint, as soon as the ban takes effect. A banned Locked Crafter shows a red name and no glint. A banned recipe's result box stays empty everywhere: the book page, the lectern and the hover preview (the ingredients still show).
 
 **Banned recipes:** the item tag `crafter_recipe:forbidden_results` (empty by default). A recipe that crafts any item in the tag can't be signed and never generates in a chest, and an already signed book for it is marked "Banned recipe" and does nothing in a Crafter. A ban is by result item; it is only about books and does not stop the item being crafted normally.
 
 ## Looks (resource pack)
 
-- `assets/crafter_recipe/style.json`: heading colour, bold and font, the ornament on or off and its colour, the colours of the "Banned recipe", "Makes" and lore lines, and the colour (`ghost_color`) and fade (`ghost_alpha`, 0 to 255, higher is fainter) of the ghost items and the empty book slot.
+- `assets/crafter_recipe/style.json`: heading colour, bold and font, the ornament on or off and its colour, the colours of the "Banned recipe", "Makes" and lore lines, and the colour (`ghost_color`) and fade (`ghost_alpha`, 0 to 255, higher is fainter) of the ghost items and the empty book slot, and the fill of blocked slots (`blocked_color`, `blocked_alpha`, 0 to 255, higher is stronger).
 - Language files: every text in the mod, and a lore paragraph per result item with the key `crafter_recipe.lore.<namespace>.<item>`.
-- `assets/crafter_recipe/items/recipe_book.json`: the item model (which icon a blank and a signed book use).
+- `assets/crafter_recipe/textures/item/recipe_book.png`: the book's icon. A pack can also replace the item definition (`items/recipe_book.json`), for example to give a signed book (it has `custom_data`) another icon.
 
 The file is read on every resource reload (F3+T).
 
+## Recipe preview
+
+Hovering a signed book, or a Locked Crafter item, shows its recipe in the tooltip: the 3x3 grid, an arrow, and the result with how many it makes. Switch it off or on with **Recipe preview** at the top of the Mod Menu settings, or with `/crafterrecipe preview off` and `on`. A resource pack restyles it through vanilla's `container/slot` and `container/villager/trade_arrow` sprites.
+
 ## Per-player settings
 
-An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `ghostColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
+An optional `config/crafter_recipe.json` overrides the colours for one player: `headingColor`, `ornamentColor`, `bannedColor`, `makesColor`, `loreColor`, `generationColor` (the "Original / Copy" line, blue by default; `generation_color` in a pack), `ghostColor`, `blockedColor` and the fade `ghostAlpha`. It wins over a resource pack. Edit it by hand, or use the settings screen in **Mod Menu** (optional: the mod works the same without it). The screen shows each setting with its current value in the box, a swatch and the hex code, and saves only what you changed from the default, so the file never freezes a pack's look.
 
 ## Compatibility
 

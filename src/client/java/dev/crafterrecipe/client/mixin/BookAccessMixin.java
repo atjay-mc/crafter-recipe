@@ -1,6 +1,6 @@
 package dev.crafterrecipe.client.mixin;
 
-import dev.crafterrecipe.CrafterRecipeBookItems;
+import dev.crafterrecipe.CrafterRecipeBookData;
 import java.util.List;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.network.chat.CommonComponents;
@@ -19,6 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class BookAccessMixin {
 	@Inject(method = "fromItem", at = @At("HEAD"), cancellable = true)
 	private static void crafterRecipe$onePage(ItemStack stack, CallbackInfoReturnable<BookViewScreen.BookAccess> cir) {
-		if (stack.getItem() == CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) cir.setReturnValue(new BookViewScreen.BookAccess(List.of(CommonComponents.EMPTY)));
+		if (CrafterRecipeBookData.isBook(stack)) cir.setReturnValue(new BookViewScreen.BookAccess(List.of(CommonComponents.EMPTY)));
 	}
 }

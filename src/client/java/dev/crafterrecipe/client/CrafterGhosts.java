@@ -6,8 +6,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.CrafterSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
-/** Which faint placeholder item a slot of the open Crafter shows (the item its book wants there). Shared by the slot widget mixins. */
+/** What the slot widgets of the open Crafter draw for a slot: the faint placeholder (the item its book wants there) and the fill of a slot the recipe leaves empty. */
 public final class CrafterGhosts {
 	private CrafterGhosts() {}
 
@@ -15,15 +16,19 @@ public final class CrafterGhosts {
 	public static ItemStack of(Slot slot) {
 		if (slot.hasItem()) return ItemStack.EMPTY;
 		if (slot instanceof CrafterBookSlot) return new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK);
-		if (!(slot instanceof CrafterSlot) || Minecraft.getInstance().player == null) return ItemStack.EMPTY;
-		CrafterBookSlot book = CrafterBookSlot.of(Minecraft.getInstance().player.containerMenu);
+		CrafterBookSlot book = bookOf(slot);
 		return book == null ? ItemStack.EMPTY : book.ghost(slot.index);
 	}
 
-	/** True if the open Crafter holds a book, so its slots are not toggled by hand. */
-	public static boolean hasBook() {
-		if (Minecraft.getInstance().player == null) return false;
-		CrafterBookSlot book = CrafterBookSlot.of(Minecraft.getInstance().player.containerMenu);
-		return book != null && book.hasBook();
+	/** True for an open crafting slot that the book's recipe leaves empty: nothing goes in it, which a faint fill says. */
+	public static boolean blocked(Slot slot) {
+		CrafterBookSlot book = bookOf(slot);
+		return book != null && book.leavesEmpty(slot.index) && !((CrafterSlot) slot).isDisabled();
+	}
+
+	/** The book slot of the open Crafter, if {@code slot} is one of its crafting slots. */
+	private static @Nullable CrafterBookSlot bookOf(Slot slot) {
+		var player = Minecraft.getInstance().player;
+		return slot instanceof CrafterSlot && player != null ? CrafterBookSlot.of(player.containerMenu) : null;
 	}
 }

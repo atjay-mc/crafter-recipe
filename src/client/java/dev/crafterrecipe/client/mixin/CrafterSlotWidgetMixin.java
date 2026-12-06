@@ -12,20 +12,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * With a book in the Crafter the slot's own hover text (the hint that a click closes or opens the slot) is not shown, since a click does nothing then.
- * Hovering a placeholder shows that item's tooltip instead, so its exact name and enchantments can be read.
+ * An empty slot that the book's recipe needs shows no vanilla hint that a click closes it (a click does nothing there). Hovering its placeholder shows that
+ * item's tooltip instead, so its exact name and enchantments can be read. Every other slot keeps vanilla's tooltip.
  */
 @Mixin(CrafterSlotWidget.class)
 public abstract class CrafterSlotWidgetMixin {
 	@Inject(method = "extractTooltipForNextRenderPass", at = @At("HEAD"), cancellable = true)
 	private void crafterRecipe$tooltip(GuiGraphicsExtractor g, CallbackInfo ci) {
 		CrafterSlotWidget widget = (CrafterSlotWidget) (Object) this;
-		// A slot holding an item keeps vanilla's item tooltip.
-		if (!CrafterGhosts.hasBook() || widget.slot().hasItem()) return;
+		ItemStack ghost = CrafterGhosts.of(widget.slot());
+		if (ghost.isEmpty()) return;
 		ci.cancel();
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!widget.isHovered() || !minecraft.player.containerMenu.getCarried().isEmpty()) return;
-		ItemStack ghost = CrafterGhosts.of(widget.slot());
-		if (!ghost.isEmpty()) g.setComponentTooltipForNextFrame(minecraft.font, Screen.getTooltipFromItem(minecraft, ghost), g.mouseX(), g.mouseY());
+		if (widget.isHovered() && minecraft.player.containerMenu.getCarried().isEmpty()) g.setComponentTooltipForNextFrame(minecraft.font, Screen.getTooltipFromItem(minecraft, ghost), g.mouseX(), g.mouseY());
 	}
 }

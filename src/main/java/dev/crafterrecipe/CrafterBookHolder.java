@@ -5,6 +5,9 @@ package dev.crafterrecipe;
  * The book is not part of the Crafter's own container, so hoppers, comparators and the crafting itself never see it.
  */
 public interface CrafterBookHolder {
+	/** The key the book is saved under in the Crafter's block entity data. */
+	String KEY = "crafter_recipe_book";
+
 	/** A one-slot container holding the book (empty if there is none). Changing it marks the Crafter to be saved. */
 	CrafterBookContainer crafterRecipe$bookContainer();
 }

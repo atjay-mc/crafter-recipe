@@ -76,6 +76,8 @@ function newWorld(requested) {
     source = worlds.sort((a, b) => statSync(`${saves}/${b}/level.dat`).mtimeMs - statSync(`${saves}/${a}/level.dat`).mtimeMs)[0];
     if (!source) { console.log('No dev world to copy: create a new world in the game.'); return true; }
   }
+  // A folder without a level.dat is not listed as a world, but may still hold one's files: never copy into it.
+  if (existsSync(`${saves}/${target}`)) { console.error(`${saves}/${target} exists but is not a world: move it away first.`); return false; }
   // Only the display name is changed afterwards: the version saved in level.dat stays the original's, so the game upgrades the copy when it is first opened.
   cpSync(`${saves}/${source}`, `${saves}/${target}`, { recursive: true, filter: (src) => !src.endsWith('session.lock') });
   console.log(`Copied world "${source}" to "${target}" for ${version}. Open the copy; the original stays as it was.`);

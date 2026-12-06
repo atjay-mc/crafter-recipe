@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Step 5, for players: a Crafter slot with a book in the Crafter takes only exactly the item the book has for that cell (same item, name, enchantments and other
- * data). Without a book it is vanilla. A cell the book leaves empty is already closed through the menu's isSlotDisabled. Hoppers are handled in CrafterBlockEntityMixin.
+ * data), and a cell the book leaves empty takes nothing. Without a book it is vanilla. Hoppers are handled in CrafterBlockEntityMixin.
  */
 @Mixin(CrafterSlot.class)
 public abstract class CrafterSlotMixin {

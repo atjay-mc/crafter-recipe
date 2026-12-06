@@ -1,6 +1,7 @@
 package dev.crafterrecipe.mixin;
 
 import dev.crafterrecipe.CrafterBookHolder;
+import dev.crafterrecipe.CrafterRecipeBookData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +26,7 @@ public abstract class BlockEntityMixin {
 		Level level = ((BlockEntity) self).getLevel();
 		ItemStack book = holder.crafterRecipe$bookContainer().getItem(0);
 		if (level == null || book.isEmpty()) return;
+		if (CrafterRecipeBookData.isLocked(book)) CrafterRecipeBookData.setLocked(book, false); // out of its Locked Crafter it is a normal book again
 		Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), book);
 		holder.crafterRecipe$bookContainer().removeItemNoUpdate(0);
 	}

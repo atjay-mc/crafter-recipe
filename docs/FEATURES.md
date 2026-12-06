@@ -72,6 +72,20 @@ The Crafter's screen gains a slot for one signed book, in the left margin beside
 - When a book goes in (or is swapped), every item already in the Crafter that the book does not allow in its slot goes back to you (dropped at your feet if your inventory is full). Items that match stay.
 - When the book is taken out, items sitting in slots that are closed again (those you had closed by hand) also go back to you, so nothing stays hidden under a crossed-out slot.
 
+## Locked Crafter
+
+A **Crafter and a signed book** (an original or a copy) in a crafting table, in any slots, give a **Locked Crafter**. A banned book gives a banned Locked Crafter, which takes no items and crafts nothing (a grindstone takes it apart); its tooltip says "Banned recipe". It is a Crafter named after the result ("Anvil Crafter"; plain "Crafter" if the result no longer exists), banned or not, until renamed in an anvil, with a glint; its tooltip shows "Redstone Blocks" in blue, as a Crafter does in creative search, and what it makes. Middle click on a placed one picks the Locked Crafter. Place it and the book is already in its slot.
+
+- The book **can't be taken out** or swapped: a padlock (the cartography table's, as for a locked map) shows small on the bottom right of its slot, and its tooltip says so. Otherwise it behaves like a Crafter with a book.
+- **Broken normally** it drops a plain Crafter and the book separately. **With Silk Touch** it drops the Locked Crafter intact, keeping a name given in an anvil. Its contents drop either way.
+- In a **grindstone**, the Locked Crafter item alone gives back the Crafter (keeping a name given in an anvil) and the book.
+- It is a normal Crafter underneath: without the mod it is just a Crafter.
+- A datapack can turn the recipe off by filtering out `crafter_recipe:recipe/locked_crafter.json` (a `filter` entry in its `pack.mcmeta`).
+
+## Bundles
+
+Recipe books (blank or signed) and Locked Crafters don't stack, but in a **bundle** each takes only 1/64 of the space, like an item that stacks to 64. So one bundle carries many of them, mixed with other items.
+
 ## Books in the world
 
 Signed books are generated into the world as loot:
@@ -98,8 +112,15 @@ The book copies the recipe's own layout: a shaped recipe keeps its shape (centre
 | `max_copy_generation` | 1 | A book can be copied while its generation is at most this (0 to 8) |
 | `allow_copying` | true | Turns copying off completely |
 | `wipe_refunds_original` | true | Whether wiping an original returns its items |
+| `books_per_bundle` | 64 | How many recipe books or Locked Crafters fill a bundle (1 to 64; 1 is vanilla, one fills it) |
 
 A bad value is logged and the default is used.
+
+**Not enchantable:** a recipe book can't go into an enchanting table, and an anvil only renames it.
+
+A book whose result or an ingredient no longer exists (its mod was removed) counts as banned.
+
+A banned book turns **red** (icon `textures/item/recipe_book_banned.png`, chosen by the `crafter_recipe:banned` model condition) with a red name and no glint, as soon as the ban takes effect. A banned Locked Crafter shows a red name and no glint. A banned recipe's result box stays empty everywhere: the book page, the lectern and the hover preview (the ingredients still show).
 
 **Banned recipes:** the item tag `crafter_recipe:forbidden_results` (empty by default). A recipe that crafts any item in the tag can't be signed and never generates in a chest, and an already signed book for it is marked "Banned recipe" and does nothing in a Crafter. A ban is by result item; it is only about books and does not stop the item being crafted normally.
 
@@ -113,7 +134,7 @@ The file is read on every resource reload (F3+T).
 
 ## Recipe preview
 
-Hovering a signed book shows its recipe in the tooltip: the 3x3 grid, an arrow, and the result with how many it makes. Switch it off or on with **Recipe preview** at the top of the Mod Menu settings, or with `/crafterrecipe preview off` and `on`. A resource pack restyles it through vanilla's `container/slot` and `container/villager/trade_arrow` sprites.
+Hovering a signed book, or a Locked Crafter item, shows its recipe in the tooltip: the 3x3 grid, an arrow, and the result with how many it makes. Switch it off or on with **Recipe preview** at the top of the Mod Menu settings, or with `/crafterrecipe preview off` and `on`. A resource pack restyles it through vanilla's `container/slot` and `container/villager/trade_arrow` sprites.
 
 ## Per-player settings
 

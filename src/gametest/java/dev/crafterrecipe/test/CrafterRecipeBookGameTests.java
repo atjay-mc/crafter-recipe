@@ -2,6 +2,9 @@ package dev.crafterrecipe.test;
 
 import dev.crafterrecipe.CrafterBookHolder;
 import dev.crafterrecipe.CrafterBookSlot;
+import dev.crafterrecipe.LockedCrafter;
+import dev.crafterrecipe.LockedCrafterRecipe;
+import net.minecraft.world.item.component.BundleContents;
 import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookLoot;
 import dev.crafterrecipe.CrafterRecipeBookItems;
@@ -342,6 +345,69 @@ public class CrafterRecipeBookGameTests {
 	public void onlySignedBooksHaveAPreview(GameTestHelper helper) {
 		if (signedBook(0).getTooltipImage().isEmpty()) throw new IllegalStateException("a signed book should have a recipe preview");
 		if (new ItemStack(CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK).getTooltipImage().isPresent()) throw new IllegalStateException("a blank book has nothing to preview");
+		helper.succeed();
+	}
+
+	/** Step 12: a Crafter and a signed book make a Locked Crafter; its data puts the book in, locked, and breaking it drops a normal book. */
+	@GameTest
+	public void lockedCrafterKeepsItsBook(GameTestHelper helper) {
+		ItemStack locked = new LockedCrafterRecipe().assemble(grid(new ItemStack(Items.CRAFTER), signedBook(0)));
+		if (!locked.is(Items.CRAFTER) || !CrafterRecipeBookData.isSigned(LockedCrafter.bookIn(locked))) throw new IllegalStateException("the recipe should give a Crafter carrying the book, got " + locked);
+		if (locked.getTooltipImage().isEmpty() || new ItemStack(Items.CRAFTER).getTooltipImage().isPresent()) throw new IllegalStateException("only a Locked Crafter should preview a recipe");
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, Blocks.CRAFTER);
+		CrafterBlockEntity crafter = helper.getBlockEntity(pos, CrafterBlockEntity.class);
+		locked.get(DataComponents.BLOCK_ENTITY_DATA).loadInto(crafter, helper.getLevel().registryAccess()); // what placing it does
+		CrafterMenu menu = new CrafterMenu(1, survivalPlayer(helper).getInventory(), crafter, new SimpleContainerData(10));
+		CrafterBookSlot slot = CrafterBookSlot.of(menu);
+		if (!CrafterRecipeBookData.isSigned(slot.getItem()) || slot.mayPickup(survivalPlayer(helper))) throw new IllegalStateException("the placed Crafter should hold the book and keep it");
+		helper.destroyBlock(pos);
+		boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(pos)).inflate(2.0))
+				.stream().anyMatch(item -> CrafterRecipeBookData.isSigned(item.getItem()) && !CrafterRecipeBookData.isLocked(item.getItem()));
+		if (!dropped) throw new IllegalStateException("a normal break should drop an unlocked book");
+		helper.succeed();
+	}
+
+	/** Step 12: the grindstone takes a Locked Crafter apart into the Crafter and the book. */
+	@GameTest
+	public void grindstoneUnlocksALockedCrafter(GameTestHelper helper) {
+		Player player = survivalPlayer(helper);
+		GrindstoneMenu menu = new GrindstoneMenu(0, player.getInventory());
+		player.containerMenu = menu;
+		ItemStack locked = LockedCrafter.of(signedBook(0));
+		locked.set(DataComponents.CUSTOM_NAME, Component.literal("Rail Line"));
+		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(locked);
+		if (!"Rail Line".equals(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem().getHoverName().getString())) throw new IllegalStateException("the Crafter should keep its name");
+		menu.quickMoveStack(player, GrindstoneMenu.RESULT_SLOT);
+		if (count(player, Items.CRAFTER) != 1 || count(player, CrafterRecipeBookItems.CRAFTER_RECIPE_BOOK) != 1) throw new IllegalStateException("both the Crafter and the book should come back");
+		helper.succeed();
+	}
+
+	/** A bundle counts a recipe book or a Locked Crafter as 1 of 64, so it holds many although they never stack. */
+	@GameTest
+	public void bundleHoldsManyBooksAndLockedCrafters(GameTestHelper helper) {
+		var bundle = new BundleContents.Mutable();
+		if (bundle.tryInsert(signedBook(0)) != 1 || bundle.tryInsert(signedBook(0)) != 1 || bundle.tryInsert(LockedCrafter.of(signedBook(0))) != 1) {
+			throw new IllegalStateException("a bundle should take several books and a Locked Crafter, weight " + bundle.weight());
+		}
+		helper.succeed();
+	}
+
+	/** A book whose result item is gone counts as banned: no book slot takes it, and crafted with a Crafter it gives a banned Locked Crafter, still named "Crafter". */
+	@GameTest
+	public void bookWithAMissingResultIsBanned(GameTestHelper helper) {
+		ItemStack book = signedBook(0);
+		String[] cells = CrafterRecipeBookData.readCells(book.get(DataComponents.CUSTOM_DATA));
+		cells[0] = "removed_mod:ingredient";
+		ItemStack lost = signedBook(0);
+		CrafterRecipeBookData.write(lost, cells, "minecraft:stick");
+		if (!CrafterRecipeBookData.isBanned(lost.get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("a book with a missing ingredient should count as banned");
+		CrafterRecipeBookData.write(book, CrafterRecipeBookData.readCells(book.get(DataComponents.CUSTOM_DATA)), "removed_mod:thing");
+		if (!CrafterRecipeBookData.isBanned(book.get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("a book with a missing result should count as banned");
+		ItemStack crafter = new LockedCrafterRecipe().assemble(grid(new ItemStack(Items.CRAFTER), book));
+		if (!CrafterRecipeBookData.isBanned(LockedCrafter.bookIn(crafter).get(DataComponents.CUSTOM_DATA))) throw new IllegalStateException("it should make a banned Locked Crafter, got " + crafter);
+		if (!crafter.getHoverName().getString().equals(new ItemStack(Items.CRAFTER).getHoverName().getString())) throw new IllegalStateException("a ban should not change the name, got " + crafter.getHoverName().getString());
+		if (book.hasFoil() || crafter.hasFoil() || crafter.getHoverName().getStyle().getColor() == null) throw new IllegalStateException("banned items should show a red name and no glint");
 		helper.succeed();
 	}
 

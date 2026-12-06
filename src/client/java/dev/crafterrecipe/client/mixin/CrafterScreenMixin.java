@@ -3,6 +3,7 @@ package dev.crafterrecipe.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.crafterrecipe.CrafterBookSlot;
+import dev.crafterrecipe.CrafterRecipeBookData;
 import dev.crafterrecipe.CrafterRecipeBookItems;
 import dev.crafterrecipe.client.CrafterRecipeBookStyle;
 import net.minecraft.client.Minecraft;
@@ -26,13 +27,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * The look of the Crafter with a book slot. The screen keeps vanilla's size (176 x 166); the crafting grid, the arrow area and the result slot move
  * {@link CrafterBookSlot#SHIFT} px to the right to leave room for the book slot in the left margin (the slots themselves are moved in CrafterMenuMixin).
  * Vanilla paints the slot frames into its background texture, so the background is redrawn here: the plain margin of the texture is tiled over the painted
- * area to cover the old frames, then the painted area is drawn again, shifted. Then the book slot's frame is drawn, in the colours of vanilla's slot frames
- * (dark top and left edge, light bottom and right edge, grey inside). The screen's position (leftPos, topPos) is declared in AbstractContainerScreen,
+ * area to cover the old frames, then the painted area is drawn again, shifted. Then the book slot's frame is drawn, with vanilla's slot sprite. The screen's position (leftPos, topPos) is declared in AbstractContainerScreen,
  * which a @Shadow cannot reach, so crafter_recipe.classtweaker makes those two fields accessible.
  */
 @Mixin(CrafterScreen.class)
 public abstract class CrafterScreenMixin {
 	private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/crafter.png");
+	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
+	private static final Identifier LOCK =Identifier.withDefaultNamespace("container/cartography_table/locked");
 	/** The painted area that moves: x 25 to 169 (from the 4th slot's frame to the panel's right edge), y 7 to 83 (above the inventory's frames). The margin x 7 to 25 is plain. */
 	private static final int AREA_LEFT = 25, AREA_RIGHT = 169, AREA_TOP = 7, AREA_BOTTOM = 83, MARGIN_LEFT = 7, TILE = 18;
 
@@ -48,10 +50,13 @@ public abstract class CrafterScreenMixin {
 		g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, screen.leftPos + AREA_LEFT + CrafterBookSlot.SHIFT, screen.topPos + AREA_TOP, (float) AREA_LEFT, (float) AREA_TOP,
 				AREA_RIGHT - AREA_LEFT - CrafterBookSlot.SHIFT, height, 256, 256);
 		// 3. The book slot's frame.
-		int x = screen.leftPos + CrafterBookSlot.X - 1, y = screen.topPos + CrafterBookSlot.Y - 1;
-		g.fill(x, y, x + 18, y + 18, 0xFF373737);
-		g.fill(x + 1, y + 1, x + 18, y + 18, 0xFFFFFFFF);
-		g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.leftPos + CrafterBookSlot.X - 1, screen.topPos + CrafterBookSlot.Y - 1, 18, 18);
+	}
+
+	/** A Locked Crafter's book cannot be taken out: the cartography table's padlock (a locked map's), at half size on the slot's bottom right corner, says so. */
+	@Inject(method = "extractSlot", at = @At("RETURN"))
+	private void crafterRecipe$padlock(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+		if (slot instanceof CrafterBookSlot && CrafterRecipeBookData.isLocked(slot.getItem())) g.blitSprite(RenderPipelines.GUI_TEXTURED, LOCK, slot.x + 11, slot.y + 9, 5, 7);
 	}
 
 	/**

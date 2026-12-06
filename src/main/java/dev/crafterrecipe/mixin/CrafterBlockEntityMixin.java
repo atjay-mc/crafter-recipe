@@ -31,9 +31,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(CrafterBlockEntity.class)
 public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
-	@Unique
-	private static final String BOOK_KEY = "crafter_recipe_book";
-
 	@Shadow
 	@Final
 	protected ContainerData containerData;
@@ -58,7 +55,7 @@ public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 	@Inject(method = "loadAdditional", at = @At("TAIL"))
 	private void crafterRecipe$loadBook(ValueInput input, CallbackInfo ci) {
 		// Written straight into the list: setItem would mark the block entity changed while it is still being loaded.
-		crafterRecipe$book.getItems().set(0, input.read(BOOK_KEY, ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+		crafterRecipe$book.getItems().set(0, input.read(CrafterBookHolder.KEY, ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
 		if (crafterRecipe$book.getItem(0).isEmpty()) return;
 		// Vanilla restores a closed slot only if it is empty. With a book, a slot closed by hand may hold an item (the book opened it), and its state must survive.
 		input.getIntArray("disabled_slots").ifPresent(closed -> {
@@ -69,7 +66,7 @@ public abstract class CrafterBlockEntityMixin implements CrafterBookHolder {
 	@Inject(method = "saveAdditional", at = @At("TAIL"))
 	private void crafterRecipe$saveBook(ValueOutput output, CallbackInfo ci) {
 		ItemStack book = crafterRecipe$book.getItem(0);
-		if (!book.isEmpty()) output.store(BOOK_KEY, ItemStack.OPTIONAL_CODEC, book);
+		if (!book.isEmpty()) output.store(CrafterBookHolder.KEY, ItemStack.OPTIONAL_CODEC, book);
 	}
 
 	@Inject(method = "isSlotDisabled", at = @At("HEAD"), cancellable = true)

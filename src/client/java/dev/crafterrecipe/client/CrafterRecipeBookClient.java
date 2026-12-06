@@ -1,9 +1,14 @@
 package dev.crafterrecipe.client;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.crafterrecipe.BundleRulePayload;
 import dev.crafterrecipe.CrafterRecipeBookData;
+import dev.crafterrecipe.CrafterRecipeBookRules;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import dev.crafterrecipe.CrafterRecipeBookItem;
 import dev.crafterrecipe.CrafterRecipeBookMenus;
+import dev.crafterrecipe.LockedCrafter;
+import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -15,6 +20,8 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 
 public class CrafterRecipeBookClient implements ClientModInitializer {
 	@Override
@@ -23,6 +30,8 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 		MenuScreens.register(CrafterRecipeBookMenus.BOOK, CrafterRecipeBookScreen::new);
 		CrafterRecipeBookConfig.load();
 		CrafterRecipeBookStyle.init();
+		BannedBookProperty.init();
+		ClientPlayNetworking.registerGlobalReceiver(BundleRulePayload.TYPE, (payload, context) -> CrafterRecipeBookRules.setBooksPerBundle(payload.booksPerBundle()));
 
 		// The recipe preview under a signed book's tooltip, switched in Mod Menu or with /crafterrecipe preview on|off.
 		CrafterRecipeBookItem.previewEnabled = CrafterRecipeBookConfig::preview;
@@ -33,19 +42,25 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 		// As a written book does: "By <player>" in grey, then "Original", "Copy of original" or "Copy of a copy" (blue by default). A blank book has neither line.
 		// (Item.appendHoverText is deprecated in 26.3, and the build fails on warnings; this is the event Fabric offers instead.)
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-			if (!CrafterRecipeBookData.isSigned(stack)) return;
+			if (!CrafterRecipeBookData.isSigned(stack)) {
+				// A Locked Crafter item says what it makes, as its book would.
+				ItemStack carried = LockedCrafter.bookIn(stack);
+				if (!carried.isEmpty()) {
+					// The blue tab name a plain Crafter shows in creative search, which vanilla does not add to a Crafter with data of its own.
+					lines.add(1, Component.translatable("crafter_recipe.locked_category").withStyle(ChatFormatting.BLUE));
+					addRecipe(lines, carried.get(DataComponents.CUSTOM_DATA));
+				}
+				return;
+			}
 			var data = stack.get(DataComponents.CUSTOM_DATA);
 			// A book found in the world (loot) has no signer, so the "By" line is only there when a player signed it.
 			String author = CrafterRecipeBookData.readAuthor(data);
 			if (!author.isEmpty()) lines.add(Component.translatable("crafter_recipe.by_author", author).withStyle(ChatFormatting.GRAY));
 			int generation = Math.min(CrafterRecipeBookData.readGeneration(data), 2);
 			lines.add(Component.translatable("crafter_recipe.generation." + generation).withColor(CrafterRecipeBookStyle.Colour.GENERATION.rgb()));
-			// A recipe whose result was banned (data/crafter_recipe/tags/item/forbidden_results.json) after signing: the book keeps it, but it does nothing.
-			if (CrafterRecipeBookData.isBanned(data)) lines.add(Component.translatable("crafter_recipe.banned").withStyle(ChatFormatting.RED));
-			// What the recipe makes, for example "Makes 4× Oak Planks" (books signed before the count was stored have none and show no line).
-			int count = CrafterRecipeBookData.readResultCount(data);
+			if (CrafterRecipeBookData.isLocked(stack)) lines.add(Component.translatable("crafter_recipe.locked").withStyle(ChatFormatting.GRAY));
+			addRecipe(lines, data);
 			var result = CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
-			if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookStyle.Colour.MAKES.rgb()));
 			// A paragraph about the result item, if a language file has one under "crafter_recipe.lore.<namespace>.<item>" (for example crafter_recipe.lore.minecraft.stick).
 			// Any resource pack or mod can add entries, so the lore is data, not code.
 			String loreKey = "crafter_recipe.lore." + CrafterRecipeBookData.readResult(data).replace(':', '.');
@@ -53,6 +68,17 @@ public class CrafterRecipeBookClient implements ClientModInitializer {
 				lines.add(Component.translatable(loreKey).withColor(CrafterRecipeBookStyle.Colour.LORE.rgb()).withStyle(ChatFormatting.ITALIC));
 			}
 		});
+	}
+
+	/**
+	 * "Banned recipe" if it is (banned after signing: the book keeps the recipe, but it does nothing), then what it makes, for example
+	 * "Makes 4× Oak Planks" (books signed before the count was stored have none and show no line).
+	 */
+	private static void addRecipe(List<Component> lines, CustomData data) {
+		if (CrafterRecipeBookData.isBanned(data)) lines.add(Component.translatable("crafter_recipe.banned").withColor(CrafterRecipeBookStyle.Colour.BANNED.rgb()));
+		int count = CrafterRecipeBookData.readResultCount(data);
+		ItemStack result = CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
+		if (count > 0 && !result.isEmpty()) lines.add(Component.translatable("crafter_recipe.makes", count, result.getHoverName()).withColor(CrafterRecipeBookStyle.Colour.MAKES.rgb()));
 	}
 
 	private static LiteralArgumentBuilder<FabricClientCommandSource> previewSwitch(String word, boolean on) {

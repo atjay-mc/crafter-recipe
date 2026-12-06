@@ -105,6 +105,13 @@ public class CrafterBookSlot extends Slot {
 
 	@Override
 	public boolean mayPlace(ItemStack stack) {
-		return CrafterRecipeBookData.isSigned(stack) && !CrafterRecipeBookData.isBanned(stack.get(DataComponents.CUSTOM_DATA));
+		// A locked copy (a creative middle click on a Locked Crafter's book) is refused until it unlocks in the player's inventory.
+		return CrafterRecipeBookData.isSigned(stack) && !CrafterRecipeBookData.isLocked(stack) && !CrafterRecipeBookData.isBanned(stack.get(DataComponents.CUSTOM_DATA));
+	}
+
+	/** The book of a Locked Crafter stays in. */
+	@Override
+	public boolean mayPickup(Player who) {
+		return !CrafterRecipeBookData.isLocked(getItem());
 	}
 }

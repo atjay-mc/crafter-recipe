@@ -24,7 +24,8 @@ public class RecipePreviewTooltip implements ClientTooltipComponent {
 	public RecipePreviewTooltip(ItemStack book) {
 		var data = book.get(DataComponents.CUSTOM_DATA);
 		cells = CrafterRecipeBookData.readStacks(data, Minecraft.getInstance().level.registryAccess());
-		result = CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
+		// A banned recipe shows no result, as on the book page.
+		result = CrafterRecipeBookData.isBanned(data) ? ItemStack.EMPTY : CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data));
 		if (!result.isEmpty()) result.setCount(Math.max(1, CrafterRecipeBookData.readResultCount(data)));
 	}
 

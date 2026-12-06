@@ -1,6 +1,14 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "crafter_recipe:item/recipe_book"
+		"type": "minecraft:condition",
+		"property": "crafter_recipe:banned",
+		"on_true": {
+			"type": "minecraft:model",
+			"model": "crafter_recipe:item/recipe_book_banned"
+		},
+		"on_false": {
+			"type": "minecraft:model",
+			"model": "crafter_recipe:item/recipe_book"
+		}
 	}
 }

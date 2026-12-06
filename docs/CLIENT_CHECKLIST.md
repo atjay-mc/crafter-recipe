@@ -59,7 +59,7 @@ This list covers the item, its recipe, its advancement and the book menu (step 3
 - [x] Ornamental heading: the page heading "Recipe Book" (not "Crafter Recipe Book": the item's name already says that) is bold, readable, dark gold-brown (the rune font was tried and dropped: unreadable), with a thin gold rule and a small diamond in the middle both above and under it, on the book screen (blank and signed) and on the lectern page. It is centred, does not touch the grid frames below, and fits the page width.
 - [x] Banned notice: with the `forbid_sticks` pack enabled, a 2-plank grid in a blank book shows a red "Banned recipe" under the empty result box, and it disappears when the layout changes or the pack is disabled. A stick book signed before the pack was enabled shows "Banned recipe" in red as the last tooltip line, on its opened page, and on the lectern page; disable the pack and all three go away.
 - [x] The page-turn sound plays only when the page flips ([Sign] to the title page, [Cancel] or Escape back), as in a vanilla book. Opening the book and signing it make no sound.
-- [ ] A blank book, a signed book and a copy show the dark teal icon (signed ones with a glint) in the inventory, the hand, as a dropped item and as the faint icon in the empty book slot. No missing-texture cube.
+- [x] A blank book, a signed book and a copy show the dark teal icon (signed ones with a glint) in the inventory, the hand, as a dropped item and as the faint icon in the empty book slot. No missing-texture cube.
 - [x] Signing your first book unlocks the advancement "Written in Stone" (toast and chat); owning a copy unlocks "Recipe Duplicator". No advancement error in the log.
 - [x] Grindstone: a signed book goes into either input slot (also with shift-click) and the output is a blank recipe book. A blank book does not go in. Taking it leaves a blank book with no name, glow, signature or recipe. (Changed 2026-12-02: an original gives its items back, see "Crafter filtering" below; a copy still gives nothing.)
 - [x] Grindstone: a signed book together with another item gives no output. Vanilla grindstone use (enchanted or damaged items) still works.
@@ -73,7 +73,7 @@ This list covers the item, its recipe, its advancement and the book menu (step 3
 - [x] No leftovers: there are no old frames, double borders or stray lines at the old positions of the grid and the result.
 - [x] Redstone icon: the icon (powered and unpowered) sits where the arrow is, between the grid and the result.
 - [x] Inventory: the player's inventory and hotbar below are unchanged and still line up with their frames.
-- [ ] Hover and clicks: the hover highlight, the item tooltips and clicks happen on the slot you point at (try every crafting slot and the result).
+- [x] Hover and clicks: the hover highlight, the item tooltips and clicks happen on the slot you point at (try every crafting slot and the result).
 - [x] Disabled slots (no book in the Crafter): click-toggled disabled slots show their crossed-out icon on the right slots, and the disabled-slot tooltip appears on them. With a book in, the slots cannot be toggled (see "Crafter filtering").
 - [x] While the book slot is empty it shows the Recipe Book item faint, washed out the same way as the ghost items in the grid (same `ghost_color` and `ghost_alpha`), and the faint book disappears when a book is in the slot. A resource pack can change the look through the item model and `style.json`.
 - [x] A signed book can be put in the slot (click, and shift-click from the inventory). A blank book, a stick or any other item cannot. Only one fits.
@@ -92,7 +92,7 @@ Set up: a signed book for a recipe you can test, for example 2 oak planks in a c
 - [x] With a book in the Crafter, clicking an empty crafting slot with an empty hand does not cross it out or open it (no click sound), neither a crossed-out slot nor an open one. Hovering a crossed-out slot shows no "click to enable" hint with a book in. Without a book, clicking toggles slots and the hint shows, as in vanilla.
 - [x] Close a slot by hand first (click it with no book in), one the stick recipe needs (cell 2 or 5) and one it does not. Put the stick book in: the needed slot is open again and takes a plank, the unneeded one stays crossed out. Take the book out: your hand-closed slots are closed again as before.
 - [x] Fill a Crafter with a mix first (a plank, a cobblestone, some dirt in slots the stick recipe leaves empty), then put the stick book in: the plank in a plank cell stays, everything else goes back to your inventory, so nothing hides under a crossed-out slot.
-- [ ] Hand-closed slot, then the book: close a slot the stick recipe needs by hand, put the stick book in (it opens), put a plank in it, then take the book out. The slot is closed again and the plank goes back to your inventory (or drops at your feet), not left under the crossed-out slot.
+- [x] Hand-closed slot, then the book: close a slot the stick recipe needs by hand, put the stick book in (it opens), put a plank in it, then take the book out. The slot is closed again and the plank goes back to your inventory (or drops at your feet), not left under the crossed-out slot.
 - [x] Swap one signed book for a different one while the Crafter holds items: the items the new book does not allow come back to you, the others stay. With a full inventory, the returned items drop at your feet.
 - [x] Put a banned book in a loaded Crafter: every item comes back to you.
 - [x] In-between recipes stay hidden: with a book for a recipe that passes through a smaller one (for example iron ingots side by side for a heavy weighted pressure plate: 1 iron ingot alone is nuggets in vanilla), filling the grid one item at a time never shows the smaller recipe's result in the result slot. Only the full layout shows the book's result. Also try the stick book: 1 plank alone (a button in vanilla) shows nothing.
@@ -135,6 +135,38 @@ Set up: a Crafter with the stick book (2 planks in a column) in the book slot, a
 - [x] Hovering a signed book (inventory, Crafter slot, creative) shows the 3x3 recipe, an arrow and the result with its count; a named or enchanted ingredient looks so. A blank book shows no picture.
 - [x] `/crafterrecipe preview off` hides it at once and says so; `on` brings it back; the choice survives a restart.
 - [x] Mod Menu: the "Recipe preview" row at the top switches it, matches what the command set, and Reset all turns it on.
+
+## Locked Crafter
+- [x] A Crafter plus a signed book in a crafting table gives "<result> Crafter" with a glint; a blank or banned book gives nothing.
+- [x] Placed, the book is already in its slot, the recipe guides show, and the book cannot be clicked, shift-clicked or swapped out. It crafts when powered.
+- [x] Broken with a normal tool: a plain Crafter, a normal signed book (removable from another Crafter) and the contents drop.
+- [x] Broken with Silk Touch: the Locked Crafter drops intact (with the contents beside it), places again with the book, and the pickaxe wears.
+- [x] Grindstone: the Locked Crafter alone gives a plain Crafter and the book back.
+- [x] Quit and reload: a placed Locked Crafter is still locked.
+
+- [x] A Locked Crafter shows a small padlock on the bottom right of the book slot, drawn over the book, and hovering the book says "Locked in this Crafter". A normal Crafter with a book shows neither.
+
+- [x] Hovering a Locked Crafter item shows a gold "Makes N× item" line and its recipe like a signed book does; `/crafterrecipe preview off` hides it too. A plain Crafter shows no picture.
+
+- [x] Rename a Locked Crafter in an anvil, place it and break it with Silk Touch: it drops with the new name, still locked. It never stacks with another Crafter.
+
+- [x] The Locked Crafter's tooltip shows "Redstone Blocks" in blue under its name, once (also in creative search).
+- [x] Middle click on a placed Locked Crafter: creative gives that Locked Crafter (renamed ones keep the name); survival selects it if you carry the same one. On a plain Crafter it is vanilla.
+
+- [x] A bundle takes several recipe books and Locked Crafters, its fill bar moving 1/64 for each; they come out unchanged. A plain Crafter still weighs as in vanilla.
+
+- [x] With sticks banned (`forbid_sticks`), a Crafter plus a stick book gives a "Stick Crafter" in red (red "Banned recipe" line in the tooltip, nothing about the ban in the name; lift the ban and the red goes); placed, nothing goes in and it crafts nothing; the grindstone takes it apart.
+- [x] A recipe book cannot be put in an enchanting table (click or shift-click), and an anvil gives nothing for book plus enchanted book (also in creative); renaming still works.
+- [x] Creative: middle click the padlocked book: the copy is a normal book (removable from another Crafter) once in your inventory.
+- [x] With `doTileDrops` off (`/gamerule block_drops false`), a Silk Touch break loses nothing you would not lose in vanilla, and creates no copy.
+- [x] A datapack with `"books_per_bundle": 1` and `/reload`: one book fills a bundle again, on the client too.
+
+- [x] Enable `forbid_sticks` while holding a stick book and a stick Locked Crafter: the book icon turns red, both names turn red and the glint goes; disable the pack and they return to normal. No missing-texture or model error in the log.
+
+- [x] A banned book's hover preview, its page on a lectern and a Banned Crafter's preview show the ingredients but an empty result box.
+- [ ] After the review fixes: the Crafter's book slot frame looks like the other slots; Silk Touch still drops a Locked Crafter whole.
+- [ ] A renamed Locked Crafter taken apart in a grindstone gives a Crafter with that name.
+- [ ] Set `bannedColor` in the settings screen: the "Banned recipe" tooltip line (book and banned Locked Crafter) takes that color.
 
 ## Removal
 - [x] Put the book in a chest, quit, remove the mod, load the world: it loads like vanilla, with a log warning about the unknown item only. The book is gone, and the chest and everything else in it are untouched.

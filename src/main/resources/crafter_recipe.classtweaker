@@ -8,3 +8,4 @@ accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScr
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	hoveredSlot	Lnet/minecraft/world/inventory/Slot;
 accessible	method	net/minecraft/world/inventory/AbstractContainerMenu	addSlot	(Lnet/minecraft/world/inventory/Slot;)Lnet/minecraft/world/inventory/Slot;
 accessible	method	net/minecraft/world/inventory/AbstractContainerMenu	moveItemStackTo	(Lnet/minecraft/world/item/ItemStack;IIZ)Z
+accessible	field	net/minecraft/client/renderer/item/properties/conditional/ConditionalItemModelProperties	ID_MAPPER	Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;

@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CrafterRecipeBookData {
 	private static final String KEY = "crafter_recipe";
-	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation", BY_PLAYER = "by_player";
+	private static final String CELLS = "cells", STACKS = "stacks", RESULT = "result", COUNT = "count", AUTHOR = "author", GENERATION = "generation", BY_PLAYER = "by_player", LOCKED = "locked";
 	/** A 3x3 recipe, row by row. */
 	public static final int SIZE = 9;
 
@@ -90,12 +90,16 @@ public final class CrafterRecipeBookData {
 	}
 
 	/**
-	 * True if the book's result item is in the {@code forbidden_results} tag: the recipe is banned. Item tags are synced to clients, so this works on both sides.
+	 * True if the book's result item is in the {@code forbidden_results} tag, or the result or an ingredient no longer exists (its mod was removed): the recipe is banned. Item tags are synced to clients, so this works on both sides.
 	 * A book keeps its recipe when its result gets banned later; this is how the tooltip, the pages and the Crafter tell.
 	 */
 	public static boolean isBanned(@Nullable CustomData data) {
-		ItemStack result = stackOf(readResult(data));
-		return !result.isEmpty() && result.is(FORBIDDEN_RESULTS);
+		CompoundTag book = bookTag(data);
+		String id = book.getStringOr(RESULT, "");
+		if (id.isEmpty()) return false;
+		for (String cell : cellsOf(book)) if (!cell.isEmpty() && stackOf(cell).isEmpty()) return true;
+		ItemStack result = stackOf(id);
+		return result.isEmpty() || result.is(FORBIDDEN_RESULTS);
 	}
 
 	/** True if the custom_data holds no recipe (no result and no cell set). */
@@ -216,6 +220,19 @@ public final class CrafterRecipeBookData {
 			entry.putInt(GENERATION, generation);
 			// A found book has no signer. The "Written in Stone" advancement asks for this flag, so owning a found book does not count as signing one.
 			if (!author.isEmpty()) entry.putBoolean(BY_PLAYER, true);
+		});
+	}
+
+	/** True for the book inside a Locked Crafter: it cannot be taken out. */
+	public static boolean isLocked(ItemStack stack) {
+		return bookTag(stack.get(DataComponents.CUSTOM_DATA)).getBooleanOr(LOCKED, false);
+	}
+
+	/** Mark or unmark a signed book as locked in its Crafter. */
+	public static void setLocked(ItemStack book, boolean locked) {
+		edit(book, entry -> {
+			if (locked) entry.putBoolean(LOCKED, true);
+			else entry.remove(LOCKED);
 		});
 	}
 

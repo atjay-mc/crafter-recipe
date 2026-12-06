@@ -49,7 +49,7 @@ public final class RecipePage {
 		for (int i = 0; i < CrafterRecipeBookData.SIZE; i++) {
 			g.item(stacks[i], centreX - 26 + i % 3 * 18, top + 45 + i / 3 * 18);
 		}
-		g.item(CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data)), centreX - 8, top + 131);
+		if (!CrafterRecipeBookData.isBanned(data)) g.item(CrafterRecipeBookData.stackOf(CrafterRecipeBookData.readResult(data)), centreX - 8, top + 131);
 	}
 
 	/** A fine rule with a small diamond in the middle under the heading, made of fills (no texture): 65 wide, 5 tall, its middle row at {@code y}. */

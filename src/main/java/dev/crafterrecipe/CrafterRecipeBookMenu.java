@@ -61,9 +61,9 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 		}
 		// Below the book come its button row (y 194 to 214), then the inventory in a chest-style panel (176 wide, from y 220): main rows first, then the hotbar (the vanilla order).
 		for (int row = 0; row < 3; row++) {
-			for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, 9 + col + row * 9, 16 + col * 18, 238 + row * 18));
+			for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, 9 + col + row * 9, 16 + col * 18, 238 + row * 18, Slot.Section.INVENTORY));
 		}
-		for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 16 + col * 18, 296));
+		for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 16 + col * 18, 296, Slot.Section.HOTBAR));
 
 		if (readOnly) {
 			// getItems() is an immutable view, so fill through setItem; "loading" keeps slotsChanged from broadcasting before the menu has a synchronizer.
@@ -191,7 +191,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	/** A grid cell holds at most one item (the recipe stores one item per cell), and none can be moved in a signed book. */
 	private class CellSlot extends Slot {
 		CellSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y);
+			super(container, index, x, y, Slot.Section.INPUT);
 		}
 
 		@Override
@@ -213,7 +213,7 @@ public class CrafterRecipeBookMenu extends AbstractContainerMenu {
 	/** Shows the crafted item; nothing can be put in or taken out. */
 	private static class PreviewSlot extends Slot {
 		PreviewSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y);
+			super(container, index, x, y, Slot.Section.RESULT);
 		}
 
 		@Override

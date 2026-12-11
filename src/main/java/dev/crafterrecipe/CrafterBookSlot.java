@@ -39,7 +39,7 @@ public class CrafterBookSlot extends Slot {
 	 * @param registries where to read the registries from when decoding the book's items (the player's level; known only after the menu exists)
 	 */
 	public CrafterBookSlot(CrafterBookContainer book, Container crafter, Player player, Supplier<HolderLookup.Provider> registries) {
-		super(book, 0, X, Y);
+		super(book, 0, X, Y, Slot.Section.CONTAINER);
 		this.book = book;
 		this.crafter = crafter;
 		this.player = player;

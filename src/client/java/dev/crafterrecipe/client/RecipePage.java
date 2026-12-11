@@ -4,7 +4,7 @@ import dev.crafterrecipe.CrafterRecipeBookData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -36,8 +36,8 @@ public final class RecipePage {
 			drawOrnament(g, centreX, top + 19);
 			drawOrnament(g, centreX, top + 37); // leaves 4 px of space above the grid frames (y 44)
 		}
-		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 27, top + 44, 29.0F, 16.0F, 54, 54, 256, 256);
-		g.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE, centreX - 13, top + 126, 119.0F, 30.0F, 26, 26, 256, 256);
+		g.blit(GuiPipeline.TEXTURED, CRAFTING_TABLE, centreX - 27, top + 44, 29.0F, 16.0F, 54, 54, 256, 256);
+		g.blit(GuiPipeline.TEXTURED, CRAFTING_TABLE, centreX - 13, top + 126, 119.0F, 30.0F, 26, 26, 256, 256);
 		arrowDown(g, centreX, top + 104);
 	}
 

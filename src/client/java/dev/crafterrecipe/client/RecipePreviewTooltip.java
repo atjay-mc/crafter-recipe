@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -43,11 +43,11 @@ public class RecipePreviewTooltip implements ClientTooltipComponent {
 	public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor g) {
 		for (int i = 0; i < cells.length; i++) slot(g, font, cells[i], x + i % 3 * CELL, y + i / 3 * CELL);
 		slot(g, font, result, x + RESULT_X, y + CELL);
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, ARROW, x + ARROW_X, y + (HEIGHT - ARROW_H) / 2, ARROW_W, ARROW_H);
+		g.blitSprite(GuiPipeline.TEXTURED, ARROW,x + ARROW_X, y + (HEIGHT - ARROW_H) / 2, ARROW_W, ARROW_H);
 	}
 
 	private static void slot(GuiGraphicsExtractor g, Font font, ItemStack stack, int x, int y) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, x, y, CELL, CELL);
+		g.blitSprite(GuiPipeline.TEXTURED, SLOT,x, y, CELL, CELL);
 		g.item(stack, x + 1, y + 1);
 		g.itemDecorations(font, stack, x + 1, y + 1);
 	}

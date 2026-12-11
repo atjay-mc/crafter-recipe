@@ -9,6 +9,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
@@ -50,6 +51,10 @@ public class SetRecipeLootFunction extends LootItemConditionalFunction {
 	public MapCodec<SetRecipeLootFunction> codec() {
 		return CODEC;
 	}
+
+	/** Nothing to check at load time: the recipe and the cells are looked up when the loot rolls, and a bad one is logged then. */
+	@Override
+	protected void validateCustom(ValidationContext context) {}
 
 	@Override
 	protected ItemStack run(ItemStack stack, LootContext context) {

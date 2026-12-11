@@ -5,7 +5,9 @@
 	"client": [
 		"BookAccessMixin",
 		"BookViewScreenMixin",
-		"CrafterScreenMixin"
+		"CrafterScreenMixin",
+		"CrafterSlotWidgetMixin",
+		"SlotWidgetMixin"
 	],
 	"injectors": { "defaultRequire": 1 }
 }

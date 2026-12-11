@@ -1,34 +1,24 @@
 # Crafter Recipe
 
-A Fabric mod (Minecraft 26.3) that locks a **Crafter** to one recipe. Write a 3x3 recipe into a **Crafter Recipe Book** and sign it. Put the signed book in a Crafter and each slot takes only the item the recipe needs there, the recipe shows as faint ghost items, and only that recipe is crafted. No more jammed hopper-fed Crafters.
-
-Status: early development. The book, copying, grindstone wipe, lectern and bookshelf support, the Crafter's book slot with exact filtering and ghost items, and the Mod Menu settings screen all work. Rare pre-signed books also generate in mineshaft chests and minecart chests.
+A Fabric mod (Minecraft 26.4) that locks a **Crafter** to one recipe. Write a 3x3 recipe into a **Crafter Recipe Book**, sign it and put it in a Crafter. Each slot then takes only the item the recipe needs, and only that recipe is crafted. No more jammed hopper-fed Crafters.
 
 ## Highlights
 
-- A signed book holds one recipe, with the exact items (names and enchantments too), the author and a generation (original or copy).
-- The Crafter gets its own book slot. Recipe slots take exactly the book's item and the others take nothing (you decide which of those to close), and the result is crafted only for the exact layout.
-- Copy a book in a crafting table; wipe it in a grindstone (an original returns its items). Rare found books (valuable, mass-production recipes) appear in mineshaft and village chests, and can be wiped for their materials.
-- Everything that can be data is data: server rules and bans in a datapack, looks in a resource pack, colours per player in a config file or the Mod Menu screen.
-- Standalone and server-safe: no other mod is needed, and the recipe is stored in vanilla item data.
+- **Exact recipes.** A signed book remembers the exact items, names and enchantments included, and who wrote it.
+- **See the recipe.** Faint ghost items in the Crafter show what goes where, and hovering a book previews its whole recipe.
+- **Your Crafter, your slots.** The book gets its own slot, and you still choose which unused slots to close.
+- **Locked Crafter.** Craft a Crafter with a signed book to keep the two together, and move it whole with Silk Touch.
+- **Share and reuse.** Copy a book in a crafting table, or wipe it in a grindstone to use it again; an original gives its items back.
+- **Treasure to find.** Rare books with valuable, mass-production recipes wait in mineshaft and village chests.
+- **Easy to carry.** One bundle holds a whole library of books.
+- **Make it yours.** Set rules and ban recipes with a datapack, restyle it with a resource pack, or pick your own colors in Mod Menu.
+- **Standalone and server-safe.** It needs only Fabric API, and recipes are stored in vanilla item data.
 
 ## Documentation
 
-- [docs/FEATURES.md](docs/FEATURES.md): every feature, the rules, and how to customize them.
-- [docs/PLAN.md](docs/PLAN.md): the design, decisions and build order.
-- [docs/CLIENT_CHECKLIST.md](docs/CLIENT_CHECKLIST.md): what to check by hand in the game.
-
-## Development
-
-```
-npm run build        # ./gradlew build
-npm test             # headless game tests
-npm run client       # dev client, keeps your dev worlds
-npm run client:fresh # dev client with no worlds (the old ones move to run/saves-backup/)
-npm run client:new-world            # copy the latest dev world for this Minecraft version, then start
-npm run client:new-world -- <world> # the same, copying the named folder in run/saves
-npm run lint         # static checks + strict compile
-npm run release:dry  # show what CI would release
-```
+- [Features](docs/FEATURES.md): how everything works, every rule and how to customize it.
+- [Development](docs/DEVELOPMENT.md): how to build, test and release.
+- [Plan](docs/PLAN.md): the design and the decisions behind it.
+- [Client checklist](docs/CLIENT_CHECKLIST.md): what to check by hand in the game.
 
 License: MIT

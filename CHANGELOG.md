@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-11)
+
+### Added
+- update to the Minecraft 26.4 release
+- bring the Locked Crafter, recipe preview and banned styling to Minecraft 26.4
+
+### Fixed
+- port to Minecraft 26.4 and fix item loss, hopper and loot bugs
+
 ## 1.0.0 (2026-12-06)
 
 ### Added

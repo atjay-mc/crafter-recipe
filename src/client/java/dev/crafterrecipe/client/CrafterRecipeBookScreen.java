@@ -66,7 +66,7 @@ public class CrafterRecipeBookScreen extends AbstractContainerScreen<CrafterReci
 
 	/** Flip to the other page with the page-turn sound, as a vanilla book does (it makes that sound only when a page is turned). */
 	private void flipTo(boolean title) {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
 		showTitlePage(title);
 	}
 

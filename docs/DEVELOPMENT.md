@@ -27,3 +27,4 @@ CI decides the version from the commit messages and publishes the release. No co
 - `release.yml` runs on every push to `main`: `feat!:` is a major release, `feat:` minor, `fix:` / `perf:` / `revert:` patch; other types alone release nothing. The first release waits for the first of those.
 - A release bumps `gradle.properties`, writes `CHANGELOG.md`, tags and publishes the jar. Never edit those by hand.
 - `ci.yml` runs lint, tests and build on pull requests and other branches; `prerelease.yml` builds an alpha or beta from a non-main branch by hand.
+- Without GitHub Actions, release from your machine with the GitHub CLI signed in: `npm run deploy` on `main`, or `npm run deploy -- alpha` (or `beta`) on any other branch. It does the same steps, **pushes** and publishes the release. `BUMP` and `BASE` work as environment variables. Add `--dry` (`npm run deploy -- --dry`) to run the checks and tests without committing, tagging, pushing or publishing.

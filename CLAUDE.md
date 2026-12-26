@@ -30,6 +30,7 @@ Fabric mod (`dev.crafterrecipe`, mod id `crafter_recipe`, item id `crafter_recip
 
 ## Releases
 
+- Releases come from the `mc-<version>` branches (one per Minecraft version), never from `main`, which only follows the newest version. A push to an `mc-*` branch releases that version and uploads it to Modrinth. Details in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - CI plans releases from commit messages (conventional commits): `feat!:` major, `feat:` minor, `fix:`/`perf:`/`revert:` patch. `docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:` and `build:` alone make no release.
 - Never edit `CHANGELOG.md`, the version in `gradle.properties`, or tags by hand. `release.yml` does it.
 - Commit messages carry no co-author line.

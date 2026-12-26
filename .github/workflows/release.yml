@@ -92,3 +92,27 @@ jobs:
           [ -s notes.md ] || echo "Release $TAG" > notes.md
           gh release create "$TAG" build/libs/*.jar --verify-tag \
             --title "${{ github.event.repository.name }} $TAG" --notes-file notes.md
+
+      # Stable releases only (alpha and beta stay on GitHub). Skipped until the repo variable MODRINTH_ID (the Modrinth
+      # project ID) is set. Needs the secret MODRINTH_TOKEN (org or repo). Runs after the GitHub Release, so a failure
+      # here never blocks it.
+      - name: Read the Minecraft version
+        id: mc
+        run: echo "version=$(sed -n 's/^minecraft_version=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to Modrinth
+        if: steps.plan.outputs.release == 'true' && vars.MODRINTH_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: build/libs/!(*-@(dev|sources|javadoc)).jar
+          name: Crafter Recipe ${{ steps.plan.outputs.tag }}
+          version: ${{ steps.plan.outputs.full }}
+          version-type: release
+          loaders: fabric
+          game-versions: ${{ steps.mc.outputs.version }}
+          changelog-file: notes.md
+          dependencies: |
+            fabric-api(required)
+            modmenu(optional)

@@ -3,16 +3,16 @@ name: Modrinth
 # Uploads a GitHub release to Modrinth: takes the release's jar and notes, and tags the Modrinth version with the Minecraft
 # version in the jar's name (crafter_recipe-1.0.0+26.3.jar -> 26.3). It builds nothing and pushes nothing, so it works for any
 # release from any branch (for example v1.0.0 from mc-26.3). release.yml starts it after every stable release.
-# Run it by hand from the Actions tab: give the release tag (empty = the newest release). GitHub only starts a workflow_dispatch
+# Run it by hand from the Actions tab: give the release tag (required, so it can never pick the wrong release). GitHub only starts a workflow_dispatch
 # workflow whose file is on the default branch, so main must carry this file (main follows the newest mc-* branch).
 # Needs the repo variable MODRINTH_ID (the Modrinth project ID) and the secret MODRINTH_TOKEN; skipped while MODRINTH_ID is empty.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: GitHub release tag to upload, e.g. v1.0.0 (empty = newest release)
+        description: GitHub release tag to upload, e.g. v1.0.0+26.3
         type: string
-        default: ''
+        required: true
       channel:
         description: Modrinth release channel
         type: choice
@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          tag="${INPUT_TAG:-$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')}"
+          tag="$INPUT_TAG"
           mkdir dist
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.jar' --dir dist
           rm -f dist/*-sources.jar dist/*-dev.jar dist/*-javadoc.jar
